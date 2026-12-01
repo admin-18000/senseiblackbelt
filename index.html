@@ -38853,12 +38853,14 @@ function _tdr_balls_spawn() {
   } else {
     _tdr_ballsPrompt = en ? picked.correct.en : picked.correct.fr;
   }
-  // Positions bien séparées horizontalement (gauche · centre · droite).
-  // Y shifté sous la consigne (H*0.30) : 2 cibles à 0.48H, 1 cible à 0.64H → zéro overlap
-  // avec le HUD (score à 0.20H) ni la consigne, ni entre cibles (distance euclidienne > 2r).
-  var ys = [Math.round(H * 0.48), Math.round(H * 0.64), Math.round(H * 0.48)];
+  // Positions bien séparées horizontalement ET en dedans pour que les cibles ne touchent
+  // jamais les bords du canvas (balles ne doivent JAMAIS être coupées).
+  // Marge X calée sur rayon cible : xs décalés de r depuis les extrémités.
+  var mx = Math.max(radius * 1.15, W * 0.12);   // marge horizontale depuis bord
+  var my = Math.max(radius * 1.15, H * 0.18);   // marge verticale depuis bord
+  var ys = [Math.round(H * 0.52), Math.round(H - my), Math.round(H * 0.52)];
   ys.sort(function(){return Math.random()-0.5;});
-  var xs = [Math.round(W * 0.18), Math.round(W * 0.50), Math.round(W * 0.82)];
+  var xs = [Math.round(mx), Math.round(W/2), Math.round(W - mx)];
   var palette = ['#f5c518','#4cc9f0','#22c55e','#f97316','#e63946','#9f64e6'];
   var colors = palette.slice().sort(function(){return Math.random()-0.5;}).slice(0,3);
   picked.trio.forEach(function(b, i) {
@@ -39342,18 +39344,17 @@ function _tdr_drawTargets(ctx, W, H) {
     ctx.save();
     ctx.globalAlpha = alpha;
     if (t.ballImg){
-      // ★ MODE BALLES : image balle détourée (fond transparent), UNIQUEMENT la balle.
-      //   Fallback : si l'image n'est pas encore décodée au 1er frame, on dessine un
-      //   placeholder emoji pour que le joueur voie quelque chose dès la 1ère frame.
+      // ★ MODE BALLES : balle détourée affichée à taille = diamètre cible TDR strict (2r).
+      //   HIT zone intact (t.r), image fit exactement dans le disque cible = pas de débordement.
       var img = _TDR_BALL_IMGS[t.ballKey];
-      var sz = Math.round(t.r * 2.4);
+      var sz = Math.round(t.r * 2.0);
       var imgReady = img && (img.complete && img.naturalWidth > 0);
       if (imgReady) {
         try { ctx.drawImage(img, t.x - sz/2, t.y - sz/2, sz, sz); }
         catch(e) { imgReady = false; }
       }
       if (!imgReady) {
-        // Fallback emoji — garantit toujours un rendu visible
+        // Fallback emoji — même taille visuelle que l'image clipart
         var _FALLBACK_EMOJI = {soccer:'⚽',basket:'🏀',rugby:'🏉',volley:'🏐',tennis:'🎾',pingpong:'🏓',baseball:'⚾',football:'🏈'};
         var em = _FALLBACK_EMOJI[t.ballKey] || '●';
         ctx.font = sz + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
