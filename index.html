@@ -38854,18 +38854,40 @@ function _tdr_balls_spawn() {
   } else {
     _tdr_ballsPrompt = en ? picked.correct.en : picked.correct.fr;
   }
-  // Positions calées sur le rayon : chaque centre est à ≥ radius + marge du bord.
-  // L'image fait 2 × radius de diamètre → la balle est TOUJOURS entièrement visible.
-  var marginX = radius + Math.max(radius * 0.5, W * 0.03);
-  var marginY = radius + Math.max(radius * 0.5, H * 0.04);
-  var yUp = Math.round(Math.max(marginY + H * 0.08, H * 0.42));   // ligne haute, sous consigne
-  var yDn = Math.round(Math.min(H - marginY, H * 0.72));            // ligne basse
-  var ys = [yUp, yDn, yUp];
-  ys.sort(function(){return Math.random()-0.5;});
-  var xs = [Math.round(marginX), Math.round(W/2), Math.round(W - marginX)];
-  // Clamp final défensif : au cas où la caméra renverrait une résolution atypique
-  xs = xs.map(function(x){ return Math.max(radius + 4, Math.min(W - radius - 4, x)); });
-  ys = ys.map(function(y){ return Math.max(radius + 4, Math.min(H - radius - 4, y)); });
+  // ★ LAYOUT L-SHAPE identique DRIBBLE MATH (_dcog_mathTargets ligne ~41655) :
+  //   2 cibles sur une BASE horizontale (gauche+droite) + 1 cible sur un CÔTÉ
+  //   perpendiculaire (coude). Zéro cible au centre → le joueur dribble librement
+  //   face à la caméra, la consigne centrale haut n'est jamais chevauchée.
+  //   4 configs tirées au hasard pour forcer le joueur à re-scanner à chaque round.
+  var xG = Math.max(radius + 10, Math.round(W * 0.14));   // colonne gauche sécurisée
+  var xD = Math.min(W - radius - 10, Math.round(W * 0.86));   // colonne droite sécurisée
+  var yHaut = Math.max(radius + Math.round(H*0.36), Math.round(H * 0.42));  // sous consigne
+  var yBas  = Math.min(H - radius - Math.round(H*0.06), Math.round(H * 0.78));
+  // Si l'écart vertical est trop faible (écran très plat), resserre symétriquement
+  if ((yBas - yHaut) < radius * 2.4) {
+    var mid = (yHaut + yBas) / 2;
+    yHaut = Math.round(mid - radius * 1.2);
+    yBas  = Math.round(mid + radius * 1.2);
+  }
+  var configs = [
+    {base:'bas',  coude:'gauche'},   // 2 en bas + 1 en haut à gauche
+    {base:'bas',  coude:'droite'},   // 2 en bas + 1 en haut à droite
+    {base:'haut', coude:'gauche'},   // 2 en haut + 1 en bas à gauche
+    {base:'haut', coude:'droite'}    // 2 en haut + 1 en bas à droite
+  ];
+  var cfg = configs[Math.floor(Math.random() * configs.length)];
+  var yBase  = (cfg.base === 'bas')    ? yBas : yHaut;
+  var yCoude = (cfg.base === 'bas')    ? yHaut : yBas;
+  var xCoude = (cfg.coude === 'gauche') ? xG : xD;
+  var slots3 = [
+    { x: xG,     y: yBase  },
+    { x: xD,     y: yBase  },
+    { x: xCoude, y: yCoude }
+  ];
+  // Mélange pour que la cible correcte ne soit pas toujours à la même place
+  slots3.sort(function(){ return Math.random()-0.5; });
+  var xs = [slots3[0].x, slots3[1].x, slots3[2].x];
+  var ys = [slots3[0].y, slots3[1].y, slots3[2].y];
   var palette = ['#f5c518','#4cc9f0','#22c55e','#f97316','#e63946','#9f64e6'];
   var colors = palette.slice().sort(function(){return Math.random()-0.5;}).slice(0,3);
   picked.trio.forEach(function(b, i) {
@@ -39446,11 +39468,11 @@ function _tdr_drawTargets(ctx, W, H) {
 /* ── Spawn cibles ─────────────────────────────────────────────── */
 function _tdr_spawnTarget() {
   if (!_tdr_canvas) return;
-  // ★ MODE BALLES : délégation à _tdr_balls_spawn (3 cibles emoji + consigne).
-  //   On ne spawn qu'une fois par round : si des cibles sont déjà actives, skip.
+  // ★ MODE BALLES : spawn uniquement si _tdr_targets EST VIDE (zéro résidu).
+  //   Ne jamais spawner tant qu'une cible touchée est encore en fondu (300ms post-hit)
+  //   → sinon le fondu de l'ancienne cible chevauche les 3 nouvelles cibles.
   if (_tdr_mode === 'balls'){
-    var stillActive = _tdr_targets.some(function(t){ return !t.hit && Date.now()-t.born < t.ttl; });
-    if (!stillActive) _tdr_balls_spawn();
+    if (_tdr_targets.length === 0) _tdr_balls_spawn();
     return;
   }
   var W = _tdr_canvas.width, H = _tdr_canvas.height;
@@ -39556,9 +39578,14 @@ function _tdr_checkHits(poses) {
             _td_beep(220, 0.08, 0.12);
             if (navigator.vibrate) navigator.vibrate([20,40,20]);
           }
-          // Fin de round : marquer les 2 autres cibles comme "expirées" pour forcer un nouveau spawn
+          // Fin de round : flag les 2 autres cibles comme "dismiss" (hit=true + hitTime
+          // dans le passé) → éliminées au prochain filter sans compter comme "miss"
+          // (évite streak reset + son d'échec parasites), et plus de résidu visuel.
           _tdr_targets.forEach(function(ot){
-            if (ot !== t && !ot.hit) ot.born = Date.now() - ot.ttl - 1;
+            if (ot !== t && !ot.hit) {
+              ot.hit = true;
+              ot.hitTime = Date.now() - 400;
+            }
           });
           _tdr_updateScoreDisplay();
           return;
