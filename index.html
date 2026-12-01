@@ -3006,6 +3006,24 @@ window._dojoBackHome = function(){
           <option value="c0_geo3d_ns">AR-68 · GÉOMÉTRIE 3D · SANS CÔNE · SANS STICKS</option>
           <option value="c1_geo3d_ns">AR-69 · GÉOMÉTRIE 3D · 1 CÔNE · SANS STICKS</option>
           <option value="c2_geo3d_ns">AR-70 · GÉOMÉTRIE 3D · 2 CÔNES · SANS STICKS</option>
+          <option value="c0_balls_weight">AR-71 · BALLES · POIDS → BALLE · SANS CÔNE</option>
+          <option value="c1_balls_weight">AR-72 · BALLES · POIDS → BALLE · 1 CÔNE</option>
+          <option value="c2_balls_weight">AR-73 · BALLES · POIDS → BALLE · 2 CÔNES</option>
+          <option value="c0_balls_weight_xb">AR-74 · BALLES · POIDS → BALLE · SANS CÔNE · CROSS-BODY</option>
+          <option value="c1_balls_weight_xb">AR-75 · BALLES · POIDS → BALLE · 1 CÔNE · CROSS-BODY</option>
+          <option value="c2_balls_weight_xb">AR-76 · BALLES · POIDS → BALLE · 2 CÔNES · CROSS-BODY</option>
+          <option value="c0_balls_name">AR-77 · BALLES · NOM → BALLE · SANS CÔNE</option>
+          <option value="c1_balls_name">AR-78 · BALLES · NOM → BALLE · 1 CÔNE</option>
+          <option value="c2_balls_name">AR-79 · BALLES · NOM → BALLE · 2 CÔNES</option>
+          <option value="c0_balls_name_xb">AR-80 · BALLES · NOM → BALLE · SANS CÔNE · CROSS-BODY</option>
+          <option value="c1_balls_name_xb">AR-81 · BALLES · NOM → BALLE · 1 CÔNE · CROSS-BODY</option>
+          <option value="c2_balls_name_xb">AR-82 · BALLES · NOM → BALLE · 2 CÔNES · CROSS-BODY</option>
+          <option value="c0_balls_weight_ns">AR-83 · BALLES · POIDS → BALLE · SANS CÔNE · SANS STICKS</option>
+          <option value="c1_balls_weight_ns">AR-84 · BALLES · POIDS → BALLE · 1 CÔNE · SANS STICKS</option>
+          <option value="c2_balls_weight_ns">AR-85 · BALLES · POIDS → BALLE · 2 CÔNES · SANS STICKS</option>
+          <option value="c0_balls_name_ns">AR-86 · BALLES · NOM → BALLE · SANS CÔNE · SANS STICKS</option>
+          <option value="c1_balls_name_ns">AR-87 · BALLES · NOM → BALLE · 1 CÔNE · SANS STICKS</option>
+          <option value="c2_balls_name_ns">AR-88 · BALLES · NOM → BALLE · 2 CÔNES · SANS STICKS</option>
         </select>
         <div id="ar_drillDesc" style="margin-top:6px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5;padding:0 2px"></div>
       </div>
@@ -36245,8 +36263,8 @@ window._ar_setDrill = function(v){
   _ar_cfg.taskType = 'simple';   // par défaut : cibles simples (disques)
   // ★ AR17-AR40 / AR53-AR70 : couche cognitive — cibles = chiffres/lettres/couleurs + consigne
   //   Clé format : c{N}_{task}[_ns][_xb]  où N = 0|1|2 cônes · task = arith/parity/letter/color/geo2d/geo3d
-  //   _ns = sans sticks (AR53-AR70) · _xb = cross-body (uniquement si sticks présents)
-  var cogMatch = core.match(/^c([012])_(arith|parity|letter|color|geo2d|geo3d)$/);
+  //   _ns = sans sticks (AR53-AR70+) · _xb = cross-body (uniquement si sticks présents)
+  var cogMatch = core.match(/^c([012])_(arith|parity|letter|color|geo2d|geo3d|balls_weight|balls_name)$/);
   if (cogMatch){
     _ar_cfg.mode = 'overhand';
     _ar_cfg.cones = parseInt(cogMatch[1], 10);
@@ -36357,6 +36375,34 @@ function _ar_applyLang(){
         var coneFr = (n===0) ? 'SANS CÔNE' : (n+' CÔNE'+(n>1?'S':''));
         baseEn.push('AR-'+(cogIdx)+' · '+cogTasksEn[task]+' · '+coneEn+' · NO STICKS');
         baseFr.push('AR-'+(cogIdx)+' · '+cogTasksFr[task]+' · '+coneFr+' · SANS STICKS');
+        cogIdx++;
+      });
+    });
+    // PASSE 4 : AR-71 à AR-88 — BALLES SPORT (POIDS/NOM) × 3 cônes × 2 sym avec sticks puis sans
+    var ballsTasksEn = { balls_weight:'BALLS · WEIGHT → BALL', balls_name:'BALLS · NAME → BALL' };
+    var ballsTasksFr = { balls_weight:'BALLES · POIDS → BALLE', balls_name:'BALLES · NOM → BALLE' };
+    ['balls_weight','balls_name'].forEach(function(task){
+      [0,1,2].forEach(function(n){
+        var coneEn = (n===0) ? 'NO CONE' : (n+' CONE'+(n>1?'S':''));
+        var coneFr = (n===0) ? 'SANS CÔNE' : (n+' CÔNE'+(n>1?'S':''));
+        baseEn.push('AR-'+(cogIdx)+' · '+ballsTasksEn[task]+' · '+coneEn);
+        baseFr.push('AR-'+(cogIdx)+' · '+ballsTasksFr[task]+' · '+coneFr);
+        cogIdx++;
+      });
+      [0,1,2].forEach(function(n){
+        var coneEn = (n===0) ? 'NO CONE' : (n+' CONE'+(n>1?'S':''));
+        var coneFr = (n===0) ? 'SANS CÔNE' : (n+' CÔNE'+(n>1?'S':''));
+        baseEn.push('AR-'+(cogIdx)+' · '+ballsTasksEn[task]+' · '+coneEn+' · CROSS-BODY');
+        baseFr.push('AR-'+(cogIdx)+' · '+ballsTasksFr[task]+' · '+coneFr+' · CROSS-BODY');
+        cogIdx++;
+      });
+    });
+    ['balls_weight','balls_name'].forEach(function(task){
+      [0,1,2].forEach(function(n){
+        var coneEn = (n===0) ? 'NO CONE' : (n+' CONE'+(n>1?'S':''));
+        var coneFr = (n===0) ? 'SANS CÔNE' : (n+' CÔNE'+(n>1?'S':''));
+        baseEn.push('AR-'+(cogIdx)+' · '+ballsTasksEn[task]+' · '+coneEn+' · NO STICKS');
+        baseFr.push('AR-'+(cogIdx)+' · '+ballsTasksFr[task]+' · '+coneFr+' · SANS STICKS');
         cogIdx++;
       });
     });
@@ -36557,6 +36603,25 @@ function _ar_cog_newQuestion(){
       kind: t
     };
   }
+  // ★ BALLES SPORT — réutilise le générateur TDR BALLES SPORT (_tdr_balls_pickTrio)
+  //   avec son exclusion auto du groupe piège foot/rugby/foot-US en mode POIDS.
+  if (t === 'balls_weight' || t === 'balls_name'){
+    if (typeof _tdr_balls_pickTrio !== 'function') return null;
+    // Oriente le niveau pour que _tdr_balls_pickTrio applique sa règle d'exclusion
+    var prevLvl = _tdr_ballsLevel;
+    _tdr_ballsLevel = (t === 'balls_weight') ? 'weight' : 'name';
+    var picked = _tdr_balls_pickTrio();
+    _tdr_ballsLevel = prevLvl;
+    var promptB = (t === 'balls_weight')
+      ? picked.correct.w
+      : (en ? picked.correct.en : picked.correct.fr);
+    return {
+      prompt: promptB,
+      values: picked.trio,
+      answer: picked.correct,
+      kind: 'balls'
+    };
+  }
   return null;
 }
 function _ar_cog_announce(now, W, H){
@@ -36694,6 +36759,12 @@ function _ar_cog_announce(now, W, H){
     }
     if (!moved) break;
   }
+  // ★ Clamp final défensif : garantit que x,y centre ≥ r+4 du bord canvas
+  //   (évite toute coupure visuelle des balles aux extrémités, capitalise le fix TDR)
+  for (var sc=0; sc<slots.length; sc++){
+    slots[sc].x = Math.max(r + 4, Math.min(W - r - 4, slots[sc].x));
+    slots[sc].y = Math.max(r + 4, Math.min(H - r - 4, slots[sc].y));
+  }
   // ★ Couleurs des disques (non-color drills) — rotation parmi 6 teintes SENSEI
   var discCols = _AR_COG_DISC_COLORS.slice().sort(function(){return Math.random()-0.5;});
   var vals = q.values.slice();
@@ -36713,8 +36784,8 @@ function _ar_cog_endRound(now, extraPause){
 }
 function _ar_cog_isCorrect(targetValue){
   var tt = _ar_cfg.taskType;
-  // Pour color/geo2d/geo3d : l'answer est un objet (shape ou color) → compare .k
-  if (tt === 'color' || tt === 'geo2d' || tt === 'geo3d'){
+  // Pour color/geo2d/geo3d/balls : l'answer est un objet → compare .k
+  if (tt === 'color' || tt === 'geo2d' || tt === 'geo3d' || tt === 'balls_weight' || tt === 'balls_name'){
     return (_ar_cog_answer && targetValue && _ar_cog_answer.k === targetValue.k);
   }
   return (targetValue === _ar_cog_answer);
@@ -36797,6 +36868,23 @@ function _ar_cog_draw(W, H, now){
     var t = _ar_cog_pool[i];
     if (t.hit) continue;
     var tLeft = Math.max(0, 1 - (now - t.born)/t.ttl);
+    // ★ BALLES : pas de disque coloré, juste l'image balle (comme TDR BALLES SPORT)
+    if (t.kind === 'balls' && t.value && typeof _TDR_BALL_IMGS !== 'undefined'){
+      var ballImg = _TDR_BALL_IMGS[t.value.k];
+      var sz = Math.round(t.r * 2.0);
+      var ballReady = ballImg && ballImg.complete && ballImg.naturalWidth > 0;
+      if (ballReady){
+        var isOvB = (t.value.k === 'rugby' || t.value.k === 'football');
+        var dw = sz, dh = isOvB ? Math.round(sz * ballImg.naturalHeight / ballImg.naturalWidth) : sz;
+        try { ctx.drawImage(ballImg, t.x - dw/2, t.y - dh/2, dw, dh); } catch(e){}
+      }
+      // Arc temps restant autour (même pattern que les autres cog)
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*tLeft); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*tLeft); ctx.stroke();
+      continue;
+    }
     // Disque coloré — fond : t.disc est posé par _ar_cog_announce (teinte variée
     // pour arith/parity/letter, hex de la couleur pour color)
     ctx.fillStyle = t.disc || '#4cc9f0'; ctx.globalAlpha = 0.92;
