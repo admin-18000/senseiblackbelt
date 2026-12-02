@@ -45569,7 +45569,8 @@ function _dcog_rcs_onMiss() {
     setTimeout(function(){ if(msg) msg.style.opacity = '0'; }, 900);
   }
   // Si tous les bâtons sont tombés → fin anticipée
-  if (_dcog_rcs_curDropIdx >= 6) {
+  // ★ RISE MODE ON : on ne force PAS de fin anticipée, le refill se chargera du reste.
+  if (_dcog_rcs_curDropIdx >= 6 && !window._rcs_riseMode) {
     var allDone = true;
     for (var k = 0; k < _dcog_rcs_sticks.length; k++) {
       if (_dcog_rcs_sticks[k].state === 'falling' || _dcog_rcs_sticks[k].state === 'hanging') {
