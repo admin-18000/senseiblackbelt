@@ -37281,6 +37281,7 @@ function _ar_sticks_reset(){
   _ar_sticks_misses = 0;
   _ar_sticks_lastDropTs = 0;
   _ar_sticks_prevWrist = null;
+  window._ar_sticks_endPending = false;   // ★ clean du flag RESET DUR
 }
 function _ar_sticks_anyFalling(){
   for (var i=0;i<_ar_sticks.length;i++) if (_ar_sticks[i].state === 'falling') return true;
@@ -37294,11 +37295,23 @@ function _ar_sticks_dropNext(now){
     if (_ar_sticks[i].state === 'hanging'){ allGone = false; break; }
   }
   if (allGone){
-    // ★ RISE MODE : refill uniquement si le toggle est ON (défaut AR = true).
-    //   Si OFF, les 6 sticks caught/missed restent tels quels → plus rien ne tombe
-    //   jusqu'à la fin du timer de drill (RESET DUR, comme RCS classic).
-    if (!window._ar_riseMode) return;
-    _ar_sticks_refill();
+    // ★ RISE MODE ON (défaut AR) : refill auto, flux continu.
+    if (window._ar_riseMode){
+      _ar_sticks_refill();
+    } else {
+      // ★ RESET DUR (port direct du pattern RCS : clearInterval + fin 2s après).
+      //   RCS fait : _dcog_rcs_sessionEndTs = Date.now() + 2000; puis physicsLoop stop.
+      //   En AR pas de rAF loop dédié, on utilise un flag + setTimeout → 1 seul tir.
+      if (!window._ar_sticks_endPending){
+        window._ar_sticks_endPending = true;
+        setTimeout(function(){
+          window._ar_sticks_endPending = false;
+          if (typeof _opto_stop === 'function') _opto_stop();
+          if (typeof _opto_showResults === 'function') _opto_showResults();
+        }, 2000);
+      }
+      return;
+    }
   }
   // Anti-superposition : un seul stick en vol à la fois
   if (_ar_sticks_anyFalling()) return;
