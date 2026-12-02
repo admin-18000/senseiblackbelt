@@ -37253,7 +37253,12 @@ function _ar_sticks_bbox(idx, s, W, H){
   if (s.state === 'falling'){
     var prog = Math.min(1, (Date.now() - s.dropStartTs) / _AR_STICK_FALL_MS);
     yTop = L.barY + L.barH + 2 + prog * (L.floorY - L.barY - L.barH - stickH*0.5);
+  } else if (s.state === 'caught' && window._ar_riseMode === false && typeof s.caughtY === 'number'){
+    // ★ RESET DUR (port du comportement RCS) : le stick reste à la position où il a été
+    //   attrapé. s.caughtY est sauvegardé dans _ar_sticks_tick au moment du catch.
+    yTop = s.caughtY;
   } else {
+    // RISE (défaut AR) : stick caught ou hanging → position haute (au-dessus du bar)
     yTop = L.barY + L.barH + 2;
   }
   return { x:x, y:yTop, w:stickW, h:stickH };
@@ -37281,7 +37286,6 @@ function _ar_sticks_reset(){
   _ar_sticks_misses = 0;
   _ar_sticks_lastDropTs = 0;
   _ar_sticks_prevWrist = null;
-  window._ar_sticks_endPending = false;   // ★ clean du flag RESET DUR
 }
 function _ar_sticks_anyFalling(){
   for (var i=0;i<_ar_sticks.length;i++) if (_ar_sticks[i].state === 'falling') return true;
@@ -37295,23 +37299,7 @@ function _ar_sticks_dropNext(now){
     if (_ar_sticks[i].state === 'hanging'){ allGone = false; break; }
   }
   if (allGone){
-    // ★ RISE MODE ON (défaut AR) : refill auto, flux continu.
-    if (window._ar_riseMode){
-      _ar_sticks_refill();
-    } else {
-      // ★ RESET DUR (port direct du pattern RCS : clearInterval + fin 2s après).
-      //   RCS fait : _dcog_rcs_sessionEndTs = Date.now() + 2000; puis physicsLoop stop.
-      //   En AR pas de rAF loop dédié, on utilise un flag + setTimeout → 1 seul tir.
-      if (!window._ar_sticks_endPending){
-        window._ar_sticks_endPending = true;
-        setTimeout(function(){
-          window._ar_sticks_endPending = false;
-          if (typeof _opto_stop === 'function') _opto_stop();
-          if (typeof _opto_showResults === 'function') _opto_showResults();
-        }, 2000);
-      }
-      return;
-    }
+    _ar_sticks_refill();
   }
   // Anti-superposition : un seul stick en vol à la fois
   if (_ar_sticks_anyFalling()) return;
@@ -37377,6 +37365,7 @@ function _ar_sticks_tick(poses, W, H, now){
         // Catch validé — identique RCS classic _dcog_rcs_onCatch
         s.state = 'caught';
         s.catchTs = now;
+        s.caughtY = bb.y;     // ★ Sauvegarde la position Y pour RESET DUR mode (stick reste là où attrapé)
         _ar_sticks_catches++;
         var rt = age;
         var pts = 10 + Math.max(0, Math.round((_AR_STICK_FALL_MS - rt)/(_AR_STICK_FALL_MS/10)));
@@ -45105,31 +45094,10 @@ function _dcog_rcs_dropNext() {
     setTimeout(_dcog_rcs_dropNext, 250); return;
   }
   if (_dcog_rcs_curDropIdx >= 6) {
-    // ★ RISE MODE ON : refill auto — les 6 sticks remontent, le compteur repart.
-    //   Les stats (catches/misses/reactTimes) sont CONSERVÉES pour la session entière.
-    //   La mesure RT reste propre car l'intervalle random inter-drop est inchangé.
-    if (window._rcs_riseMode){
-      // Réinitialise les 6 sticks à 'hanging', re-shuffle l'ordre, reset du compteur
-      for (var r=0; r<_dcog_rcs_sticks.length; r++){
-        _dcog_rcs_sticks[r].state = 'hanging';
-        _dcog_rcs_sticks[r].dropStartTs = 0;
-        _dcog_rcs_sticks[r].catchTs = 0;
-        _dcog_rcs_sticks[r].y = 0;
-        _dcog_rcs_sticks[r].vy = 0;
-      }
-      // Re-shuffle l'ordre de drop pour éviter la mémorisation
-      for (var rr = _dcog_rcs_dropOrder.length - 1; rr > 0; rr--){
-        var jj = Math.floor(Math.random()*(rr+1));
-        var tt = _dcog_rcs_dropOrder[rr]; _dcog_rcs_dropOrder[rr] = _dcog_rcs_dropOrder[jj]; _dcog_rcs_dropOrder[jj] = tt;
-      }
-      _dcog_rcs_curDropIdx = 0;
-      // Continue le flux : le setInterval reste actif, rien à faire de plus.
-    } else {
-      // Tous les bâtons sont tombés → laisser 2s puis fin de session (RCS classique)
-      clearInterval(_dcog_rcs_dropTimer); _dcog_rcs_dropTimer = null;
-      _dcog_rcs_sessionEndTs = Date.now() + 2000;
-      return;
-    }
+    // Tous les bâtons sont tombés → laisser 2s puis fin de session
+    clearInterval(_dcog_rcs_dropTimer); _dcog_rcs_dropTimer = null;
+    _dcog_rcs_sessionEndTs = Date.now() + 2000;
+    return;
   }
   // ⚠ Anti-superposition : si un bâton est encore en chute, on repousse le drop
   //    de 300ms et on retente — garantit qu'un seul bâton tombe à la fois
@@ -45555,8 +45523,7 @@ function _dcog_rcs_onCatch(stickIdx, stk, bb) {
     }, _RCS_CHAIN_PRE_MS);
   }
   // Si c'est le dernier bâton ET aucun autre encore en chute → fin anticipée
-  // ★ RISE MODE ON : on ne force PAS de fin anticipée, le refill se chargera du reste.
-  if (_dcog_rcs_curDropIdx >= 6 && !window._rcs_riseMode) {
+  if (_dcog_rcs_curDropIdx >= 6) {
     var allDone = true;
     for (var k = 0; k < _dcog_rcs_sticks.length; k++) {
       if (_dcog_rcs_sticks[k].state === 'falling' || _dcog_rcs_sticks[k].state === 'hanging') {
@@ -45582,8 +45549,7 @@ function _dcog_rcs_onMiss() {
     setTimeout(function(){ if(msg) msg.style.opacity = '0'; }, 900);
   }
   // Si tous les bâtons sont tombés → fin anticipée
-  // ★ RISE MODE ON : on ne force PAS de fin anticipée, le refill se chargera du reste.
-  if (_dcog_rcs_curDropIdx >= 6 && !window._rcs_riseMode) {
+  if (_dcog_rcs_curDropIdx >= 6) {
     var allDone = true;
     for (var k = 0; k < _dcog_rcs_sticks.length; k++) {
       if (_dcog_rcs_sticks[k].state === 'falling' || _dcog_rcs_sticks[k].state === 'hanging') {
@@ -45608,7 +45574,14 @@ function _dcog_rcs_getStickBBox(idx, stk, W, H) {
   var xStart = marginX + idx * (hitboxW + gap);
   var stickH = H * 0.32;
   var yTopHanging = H * 0.095;
-  var yTop = yTopHanging + stk.y;
+  var yTop;
+  // ★ RISE MODE (port du comportement AR) : stick caught remonte visuellement à la
+  //   position hanging d'origine. Sinon (défaut RCS classique) : reste là où attrapé.
+  if (stk.state === 'caught' && window._rcs_riseMode === true) {
+    yTop = yTopHanging;
+  } else {
+    yTop = yTopHanging + stk.y;
+  }
   return { x: xStart, y: yTop, w: hitboxW, h: stickH };
 }
 
