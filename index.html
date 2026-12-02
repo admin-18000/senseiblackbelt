@@ -36913,7 +36913,10 @@ function _ar_cog_announce(now, W, H){
   //     (a) le footprint X de chaque cône, avec marge = rayon cible (anti-chevauchement visuel)
   //     (b) le holder sticks (empêche collision cible↔holder)
   //   Résultat : bilatéral dans toutes les configurations (1 ou 2 cônes, normal ou xb).
-  var yTop = H*0.28, yBot = H*0.68;
+  // ★ Y-range : aligné sur Dribble Math L-shape (yBot=0.62H) pour rester
+  //   AU-DESSUS de la zone de dribble du joueur (ballon traverse H*0.65 à H*0.95).
+  //   Évite les cibles basses qui chevauchaient la main dribbleuse.
+  var yTop = H*0.26, yBot = H*0.62;
   // Calcul footprint X des cônes + corridor ballon (règle user : "rien entre ou sur les cônes")
   var coneAvoids = [];
   if (_ar_cfg.cones > 0){
@@ -36950,8 +36953,15 @@ function _ar_cog_announce(now, W, H){
   };
   for (var ca=0; ca<coneAvoids.length; ca++) bands = cut(bands, coneAvoids[ca][0], coneAvoids[ca][1]);
   if (holderL >= 0) bands = cut(bands, holderL, holderR);
+  // ★ ZONE DE DRIBBLE CENTRALE — le joueur dribble devant la caméra (W*0.38 à W*0.62).
+  //   Le ballon y passe en permanence. Interdit aux cibles pour éviter que la main
+  //   dribbleuse touche la cible sans que le user l'ait VU (= faux positif HIT).
+  //   Capitalise la même règle que Dribble Math (xG=W/6, xD=5W/6 → centre libre).
+  bands = cut(bands, W*0.38, W*0.62);
   bands = bands.filter(function(b){ return (b[1] - b[0]) > W*0.06; });   // bandes > 6% W
-  if (!bands.length) bands = [[W*0.02, W*0.30]];    // fallback défensif
+  // ★ Fallback : 2 bandes aux EXTRÉMITÉS gauche+droite (plus bilatéral que l'ancien
+  //   fallback gauche uniquement qui causait l'empilement observé).
+  if (!bands.length) bands = [[W*0.02, W*0.18], [W*0.82, W*0.98]];
   // ★ DISTRIBUTION BILATÉRALE GARANTIE :
   //   Si N bandes existent (N ≥ 2), on force 1 cible par bande AVANT de tirer
   //   les restantes au hasard pondéré. Avec 3 cibles :
@@ -36991,8 +37001,16 @@ function _ar_cog_announce(now, W, H){
     order.sort(function(){return Math.random()-0.5;});
     bandSeg.set(bd, { order:order, next:0, cnt:cnt });
   });
+  // ★ Si une seule bande (narrow slot : 1 cône + sticks + dribble corridor → tout coupé sauf 1 côté),
+  //   on ÉLARGIT la plage Y pour maximiser l'écart vertical et éviter l'empilement observé
+  //   sur les screenshots FOOTBALL US (3 cibles collées verticalement à droite).
+  var yRangeTop = yTop, yRangeBot = yBot;
+  if (bands.length === 1 && (bands[0][1] - bands[0][0]) < W * 0.25){
+    yRangeTop = H * 0.18;
+    yRangeBot = H * 0.62;    // reste au-dessus de la zone dribble
+  }
   // Shuffle Y positions pour que les bandes ne soient pas liées à un Y fixe
-  var ys = [yTop, (yTop+yBot)/2, yBot];
+  var ys = [yRangeTop, (yRangeTop+yRangeBot)/2, yRangeBot];
   ys.sort(function(){return Math.random()-0.5;});
   var slots = [];
   for (var k=0; k<3; k++){
@@ -37017,7 +37035,7 @@ function _ar_cog_announce(now, W, H){
         if (dist < minGap){
           // Priorité séparation verticale (plus de place)
           var pushDown = slots[a].y >= slots[b].y;
-          var newY = pushDown ? Math.min(yBot, slots[b].y + minGap) : Math.max(yTop, slots[b].y - minGap);
+          var newY = pushDown ? Math.min(yRangeBot, slots[b].y + minGap) : Math.max(yRangeTop, slots[b].y - minGap);
           if (Math.abs(newY - slots[a].y) > 0.5){ slots[a].y = newY; moved = true; }
           else {
             // Y saturé → séparation horizontale (reste dans la bande d'origine)
@@ -40595,7 +40613,8 @@ var _dcog_VIDEOS = [
   // ═══ Drills DCOG existants (1 vidéo chacun) ═══
   {id:'gJe63xj-c6w', title:'Dribble Math',       drill:'math'},
   {id:'d2M3gWQyA6s', title:'300 / 600',          drill:'sprint'},
-  {id:'aNeIFfhsy-0', title:'Two-Ball',           drill:'twoball'},
+  {id:'7sGAWR8dH8s', title:'300 / 600 · Démo #2', drill:'sprint'},
+  {id:'Nn8mkyMAHOk', title:'Two-Ball',           drill:'twoball'},
   {id:'ar6OA2wxwzw', title:'Dribble Height BAS',       drill:'height'},
   {id:'M7DtIYt1he8', title:'TBoard UN BALLON',   drill:'tboard'},
   {id:'DJHKF-LCaKE', title:'TBoard - 2 BALLONS', drill:'tboard'},
@@ -40617,9 +40636,12 @@ var _dcog_VIDEOS = [
   // ═══ OPTOMOTOR RESPONSE ═══
   {id:'mDfWvQJSQDE', title:'Optomotor Response',       drill:'opto'},
   {id:'usrjetuJ4xY', title:'Optomotor Response #2',    drill:'opto'},
+  {id:'WZvcaiPRkOA', title:'A7-BEAD · Horizontal',     drill:'opto'},
+  {id:'RAwrxrtOBi8', title:'A7-BEAD · Vertical',       drill:'opto'},
   // ═══ AUGMENTED REALITY — 1+ vidéo par sous-mode (mapping via arMode = valeur du select)
   //   AR-1 → c1t · AR-2 → c2t · AR-3 → c1 · AR-4 → c2 · AR-5 → col3 · AR-6 → col4
   //   Tous les sous-modes ont désormais une vidéo mappée (autoplay + carrousel).
+  {id:'Hoc_q3QQx7Y', title:'AR-8 · 2 Cônes + Cibles + Sticks', drill:'ar', arMode:'c2ts'},
   {id:'JQC8oyoIa0k', title:'AR-1 · 1 Cône + Cibles',        drill:'ar', arMode:'c1t'},
   // ★ AR-1 : 3 vidéos additionnelles à la suite du carrousel existant
   {id:'lnQ_YLOqktQ', title:'AR-1 · Démo #2',                drill:'ar', arMode:'c1t'},
