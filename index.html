@@ -33796,15 +33796,11 @@ function _dlim_drawHud(ctx, W, H){
   ctx.save();
   ctx.textAlign='left'; ctx.textBaseline='alphabetic';
   ctx.shadowBlur=8; ctx.shadowColor='rgba(0,0,0,.95)';
-  ctx.fillStyle='#f5c518';
-  ctx.font='bold '+Math.round(H*0.075)+'px "Bebas Neue",sans-serif';
-  ctx.fillText(_dlim_score, W*0.04, H*0.97);
-  ctx.font='bold '+Math.round(H*0.020)+'px "Barlow Condensed",sans-serif';
-  ctx.fillStyle='rgba(255,255,255,.7)';
-  ctx.fillText('SCORE', W*0.04, H*0.90);
+  // ★ LEVEL CHANGE : plus de score affiché (drill de MESURE, pas de jeu).
+  //   On montre uniquement les mesures légitimes : temps tenu, sorties, shifts.
   ctx.fillStyle = '#2dc653';
-  ctx.font='bold '+Math.round(H*0.028)+'px "Bebas Neue",sans-serif';
-  ctx.fillText('🏀 '+ _dlim_timeHeld.toFixed(1) +'s '+(en?'HELD':'TENU'), W*0.20, H*0.97);
+  ctx.font='bold '+Math.round(H*0.045)+'px "Bebas Neue",sans-serif';
+  ctx.fillText('🏀 '+ _dlim_timeHeld.toFixed(1) +'s '+(en?'HELD':'TENU'), W*0.04, H*0.97);
   if (_dlim_breaks > 0){
     ctx.fillStyle = '#e63946';
     ctx.fillText('✗ '+_dlim_breaks, W*0.44, H*0.97);
@@ -34024,8 +34020,8 @@ function _dlim_renderResults(){
   var en = window._lang === 'en';
   var r = document.getElementById('dlim_results');
   if (r){
+    // ★ LEVEL CHANGE : plus de ligne SCORE — c'est un drill de MESURE posturale.
     r.innerHTML = '<div style="padding:12px;background:rgba(255,107,53,.08);border:1px solid rgba(255,107,53,.3);border-radius:8px;font-family:var(--font-cond);font-size:12px;line-height:1.9">'+
-      '<div><strong style="color:#ff6b35">SCORE :</strong> '+_dlim_score+' pts</div>'+
       '<div><strong>'+(en?'Time held':'Temps tenu')+' :</strong> '+_dlim_timeHeld.toFixed(1)+'s · <strong>'+(en?'Best streak':'Meilleur streak')+' :</strong> '+_dlim_bestHold.toFixed(1)+'s</div>'+
       '<div><strong>'+(en?'Breaks':'Sorties')+' :</strong> '+_dlim_breaks+(_dlim_mode==='sidetoside'?(' · <strong>'+(en?'Shifts':'Shifts')+' :</strong> '+_dlim_sides):'')+'</div></div>';
   }
