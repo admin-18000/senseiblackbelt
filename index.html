@@ -2590,6 +2590,20 @@ window._dojoBackHome = function(){
           </button>
         </div>
       </div>
+      <!-- ★ RISE MODE toggle : flux continu vs reset dur à 6 sticks -->
+      <div style="margin-top:8px">
+        <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:6px">🔁 <span id="dcog_rcs_riseLbl">FLUX</span></div>
+        <div style="display:flex;gap:6px">
+          <button id="dcog_rcs_riseOff" onclick="_dcog_rcs_setRise(false)" data-rise="off"
+            style="flex:1;padding:10px 6px;border-radius:8px;border:1px solid rgba(245,197,24,.5);background:rgba(245,197,24,.15);color:#f5c518;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .2s">
+            ⚡ <span id="dcog_rcs_riseOffLbl">RESET DUR</span><br><span style="font-size:9px;opacity:.7">6 sticks · fin</span>
+          </button>
+          <button id="dcog_rcs_riseOn" onclick="_dcog_rcs_setRise(true)" data-rise="on"
+            style="flex:1;padding:10px 6px;border-radius:8px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .2s">
+            🔁 <span id="dcog_rcs_riseOnLbl">RISE</span><br><span style="font-size:9px;opacity:.7">flux continu</span>
+          </button>
+        </div>
+      </div>
       <div style="margin-top:4px;padding:8px 10px;background:rgba(245,197,24,.06);border-left:2px solid rgba(245,197,24,.4);border-radius:4px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5" id="dcog_rcs_setupHint">
         📱 Phone à 2m · corps entier dans le cadre · 6 bâtons tombent dans un ordre aléatoire — attrape avec la main avant qu'ils touchent le sol
       </div>
@@ -3176,6 +3190,20 @@ window._dojoBackHome = function(){
           <button class="ar-dur-btn" data-sec="60"  onclick="_ar_setDur(60)"  style="flex:1;min-width:60px;padding:7px 4px;border-radius:7px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .15s">60s</button>
           <button class="ar-dur-btn" data-sec="90"  onclick="_ar_setDur(90)"  style="flex:1;min-width:60px;padding:7px 4px;border-radius:7px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .15s">90s</button>
           <button class="ar-dur-btn" data-sec="120" onclick="_ar_setDur(120)" style="flex:1;min-width:60px;padding:7px 4px;border-radius:7px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .15s">2min</button>
+        </div>
+      </div>
+      <!-- ★ RISE MODE toggle AR : flux continu (défaut) vs reset dur à 6 sticks -->
+      <div>
+        <div id="ar_lblRise" style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:6px">🔁 FLUX</div>
+        <div style="display:flex;gap:6px">
+          <button id="ar_riseOn" onclick="_ar_setRise(true)" data-rise="on"
+            style="flex:1;padding:10px 6px;border-radius:7px;border:1px solid rgba(255,122,26,.5);background:rgba(255,122,26,.15);color:#ff7a1a;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .2s">
+            🔁 <span id="ar_riseOnLbl">RISE</span><br><span style="font-size:9px;opacity:.7">flux continu</span>
+          </button>
+          <button id="ar_riseOff" onclick="_ar_setRise(false)" data-rise="off"
+            style="flex:1;padding:10px 6px;border-radius:7px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .2s">
+            ⚡ <span id="ar_riseOffLbl">RESET DUR</span><br><span style="font-size:9px;opacity:.7">6 sticks · stop</span>
+          </button>
         </div>
       </div>
       <div id="ar_info" style="padding:8px 10px;background:rgba(255,122,26,.06);border-left:2px solid rgba(255,122,26,.45);border-radius:4px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5"></div>
@@ -36493,6 +36521,21 @@ window._ar_setDrill = function(v){
 };
 window._ar_setHand = function(h){ _ar_cfg.hand = h; _ar_refreshUI(); };
 window._ar_setDur  = function(s){ _ar_cfg.dur = s; _ar_refreshUI(); };
+// ★ RISE MODE AR — toggle flux continu / reset dur (défaut ON)
+window._ar_setRise = function(v){
+  window._ar_riseMode = !!v;
+  var on  = document.getElementById('ar_riseOn');
+  var off = document.getElementById('ar_riseOff');
+  if (on && off){
+    var active = v;
+    on.style.background  = active ? 'rgba(255,122,26,.15)' : 'var(--dark3)';
+    on.style.color       = active ? '#ff7a1a' : '#7a8299';
+    on.style.borderColor = active ? 'rgba(255,122,26,.5)' : '#1e2535';
+    off.style.background  = !active ? 'rgba(255,122,26,.15)' : 'var(--dark3)';
+    off.style.color       = !active ? '#ff7a1a' : '#7a8299';
+    off.style.borderColor = !active ? 'rgba(255,122,26,.5)' : '#1e2535';
+  }
+};
 window._ar_start = function(){
   if (_opto_running) return;
   _opto_mode = 'ar'; _opto_dur = _ar_cfg.dur;
@@ -37162,6 +37205,11 @@ var _AR_STICK_COUNT     = 6;
 var _AR_STICK_FALL_MS   = 1200;      // temps que le stick met pour toucher le sol
 var _AR_STICK_INTERVAL  = 1700;      // timing RCS classic : ~1.5-2s par stick
 var _AR_STICK_HIT_DELAY = 350;       // après un HIT cible, délai avant drop (AR7/AR8)
+// ★ RISE MODE — flux continu (sticks se rechargent) vs RESET DUR (session finit à 6).
+//   Défaut AR : true (le drill est un entraînement multitâche, continuité = flux).
+//   Défaut RCS : false (session de mesure clinique à 6 sticks).
+//   Variable partagée via window pour que le toggle UI puisse la basculer.
+if (typeof window._ar_riseMode === 'undefined') window._ar_riseMode = true;
 var _ar_sticks        = [];
 var _ar_sticks_dropOrder = [];
 var _ar_sticks_curIdx = 0;
@@ -37246,6 +37294,10 @@ function _ar_sticks_dropNext(now){
     if (_ar_sticks[i].state === 'hanging'){ allGone = false; break; }
   }
   if (allGone){
+    // ★ RISE MODE : refill uniquement si le toggle est ON (défaut AR = true).
+    //   Si OFF, les 6 sticks caught/missed restent tels quels → plus rien ne tombe
+    //   jusqu'à la fin du timer de drill (RESET DUR, comme RCS classic).
+    if (!window._ar_riseMode) return;
     _ar_sticks_refill();
   }
   // Anti-superposition : un seul stick en vol à la fois
@@ -44826,6 +44878,10 @@ var _dcog_rcs_intervalMs = 2500;    // niveau NORMAL par défaut
 var _dcog_rcs_sticks    = [];       // 6 objets {idx, state, dropStartTs, catchTs, y, vy}
 var _dcog_rcs_dropOrder = [];       // ordre random des 6 drops
 var _dcog_rcs_curDropIdx = 0;       // combien de bâtons ont déjà commencé à tomber
+// ★ RISE MODE RCS — défaut OFF (comportement classique : session termine à 6 sticks).
+//   Si ON : refill auto après les 6, session continue jusqu'à stop manuel (flux continu).
+//   Partagé via window pour que le toggle UI puisse le basculer.
+if (typeof window._rcs_riseMode === 'undefined') window._rcs_riseMode = false;
 var _dcog_rcs_catches   = 0;
 var _dcog_rcs_misses    = 0;
 var _dcog_rcs_reactTimes = [];
@@ -44954,6 +45010,22 @@ function _dcog_rcs_setLevel(ms) {
   });
 }
 
+// ★ RISE MODE RCS — toggle flux continu / reset dur (défaut OFF pour RCS)
+function _dcog_rcs_setRise(v){
+  window._rcs_riseMode = !!v;
+  var on  = document.getElementById('dcog_rcs_riseOn');
+  var off = document.getElementById('dcog_rcs_riseOff');
+  if (on && off){
+    on.style.background  = v  ? 'rgba(245,197,24,.15)' : 'var(--dark3)';
+    on.style.color       = v  ? '#f5c518' : '#7a8299';
+    on.style.borderColor = v  ? 'rgba(245,197,24,.5)' : '#1e2535';
+    off.style.background  = !v ? 'rgba(245,197,24,.15)' : 'var(--dark3)';
+    off.style.color       = !v ? '#f5c518' : '#7a8299';
+    off.style.borderColor = !v ? 'rgba(245,197,24,.5)' : '#1e2535';
+  }
+}
+window._dcog_rcs_setRise = _dcog_rcs_setRise;
+
 /* ── Démarrage d'une session (après countdown) ───────────────── */
 function _dcog_rcs_startRun() {
   if (typeof _dcog_rcs_chainReset === 'function') _dcog_rcs_chainReset();
@@ -45020,10 +45092,31 @@ function _dcog_rcs_dropNext() {
     setTimeout(_dcog_rcs_dropNext, 250); return;
   }
   if (_dcog_rcs_curDropIdx >= 6) {
-    // Tous les bâtons sont tombés → laisser 2s puis fin de session
-    clearInterval(_dcog_rcs_dropTimer); _dcog_rcs_dropTimer = null;
-    _dcog_rcs_sessionEndTs = Date.now() + 2000;
-    return;
+    // ★ RISE MODE ON : refill auto — les 6 sticks remontent, le compteur repart.
+    //   Les stats (catches/misses/reactTimes) sont CONSERVÉES pour la session entière.
+    //   La mesure RT reste propre car l'intervalle random inter-drop est inchangé.
+    if (window._rcs_riseMode){
+      // Réinitialise les 6 sticks à 'hanging', re-shuffle l'ordre, reset du compteur
+      for (var r=0; r<_dcog_rcs_sticks.length; r++){
+        _dcog_rcs_sticks[r].state = 'hanging';
+        _dcog_rcs_sticks[r].dropStartTs = 0;
+        _dcog_rcs_sticks[r].catchTs = 0;
+        _dcog_rcs_sticks[r].y = 0;
+        _dcog_rcs_sticks[r].vy = 0;
+      }
+      // Re-shuffle l'ordre de drop pour éviter la mémorisation
+      for (var rr = _dcog_rcs_dropOrder.length - 1; rr > 0; rr--){
+        var jj = Math.floor(Math.random()*(rr+1));
+        var tt = _dcog_rcs_dropOrder[rr]; _dcog_rcs_dropOrder[rr] = _dcog_rcs_dropOrder[jj]; _dcog_rcs_dropOrder[jj] = tt;
+      }
+      _dcog_rcs_curDropIdx = 0;
+      // Continue le flux : le setInterval reste actif, rien à faire de plus.
+    } else {
+      // Tous les bâtons sont tombés → laisser 2s puis fin de session (RCS classique)
+      clearInterval(_dcog_rcs_dropTimer); _dcog_rcs_dropTimer = null;
+      _dcog_rcs_sessionEndTs = Date.now() + 2000;
+      return;
+    }
   }
   // ⚠ Anti-superposition : si un bâton est encore en chute, on repousse le drop
   //    de 300ms et on retente — garantit qu'un seul bâton tombe à la fois
@@ -45449,7 +45542,8 @@ function _dcog_rcs_onCatch(stickIdx, stk, bb) {
     }, _RCS_CHAIN_PRE_MS);
   }
   // Si c'est le dernier bâton ET aucun autre encore en chute → fin anticipée
-  if (_dcog_rcs_curDropIdx >= 6) {
+  // ★ RISE MODE ON : on ne force PAS de fin anticipée, le refill se chargera du reste.
+  if (_dcog_rcs_curDropIdx >= 6 && !window._rcs_riseMode) {
     var allDone = true;
     for (var k = 0; k < _dcog_rcs_sticks.length; k++) {
       if (_dcog_rcs_sticks[k].state === 'falling' || _dcog_rcs_sticks[k].state === 'hanging') {
