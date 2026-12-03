@@ -34162,6 +34162,18 @@ window._opto_setMode = function(m){
   };
   var el = document.getElementById('opto_drillDesc');
   if (el && d[m]) el.textContent = d[m];
+  // ★ AUTOPLAY vidéo du sous-mode OPTOMOTOR courant — port exact du pattern _ar_setDrill.
+  //   Capitalise sur _dcog_renderVids + _dcog_selectVid existants.
+  if (typeof _dcog_drill !== 'undefined' && _dcog_drill === 'opto' && typeof _dcog_renderVids === 'function'){
+    _dcog_renderVids();
+    if (typeof _dcog_VIDEOS !== 'undefined' && typeof _dcog_selectVid === 'function'){
+      for (var _vi=0; _vi<_dcog_VIDEOS.length; _vi++){
+        if (_dcog_VIDEOS[_vi].drill === 'opto' && _dcog_VIDEOS[_vi].optoMode === m){
+          _dcog_selectVid(_vi); break;
+        }
+      }
+    }
+  }
 };
 
 window._opto_setDur = function(sec){
@@ -36468,6 +36480,16 @@ window._ar_setDrill = function(v){
     _ar_refreshUI();
     if (typeof _dcog_drill !== 'undefined' && _dcog_drill === 'ar' && typeof _dcog_renderVids === 'function'){
       _dcog_renderVids();
+      // ★ AUTOPLAY vidéo du sous-mode courant — port exact du pattern utilisé plus
+      //   bas pour c1ts/c2ts. Sans ce loop, les BALLES drills (AR-71-AR-223) rendent
+      //   le carrousel mais ne déclenchent pas la lecture de la vidéo mappée.
+      if (typeof _dcog_VIDEOS !== 'undefined' && typeof _dcog_selectVid === 'function'){
+        for (var _vi=0; _vi<_dcog_VIDEOS.length; _vi++){
+          if (_dcog_VIDEOS[_vi].drill === 'ar' && _dcog_VIDEOS[_vi].arMode === v){
+            _dcog_selectVid(_vi); break;
+          }
+        }
+      }
     }
     return;
   }
@@ -40636,8 +40658,8 @@ var _dcog_VIDEOS = [
   // ═══ OPTOMOTOR RESPONSE ═══
   {id:'mDfWvQJSQDE', title:'Optomotor Response',       drill:'opto'},
   {id:'usrjetuJ4xY', title:'Optomotor Response #2',    drill:'opto'},
-  {id:'WZvcaiPRkOA', title:'A7-BEAD · Horizontal',     drill:'opto'},
-  {id:'RAwrxrtOBi8', title:'A7-BEAD · Vertical',       drill:'opto'},
+  {id:'WZvcaiPRkOA', title:'A7-BEAD · Horizontal',     drill:'opto', optoMode:'bead'},
+  {id:'RAwrxrtOBi8', title:'A7-BEAD · Vertical',       drill:'opto', optoMode:'bead-v'},
   // ═══ AUGMENTED REALITY — 1+ vidéo par sous-mode (mapping via arMode = valeur du select)
   //   AR-1 → c1t · AR-2 → c2t · AR-3 → c1 · AR-4 → c2 · AR-5 → col3 · AR-6 → col4
   //   Tous les sous-modes ont désormais une vidéo mappée (autoplay + carrousel).
@@ -40687,6 +40709,10 @@ function _dcog_renderVids() {
   //   En skin 'classic' : uniquement les 6 "Reaction Stick N" (pas de 'yb').
   if (current === 'ar' && typeof _ar_cfg !== 'undefined'){
     filtered = filtered.filter(function(v){ return !v.arMode || v.arMode === _ar_cfg.subkey; });
+  } else if (current === 'opto' && typeof _opto_mode !== 'undefined'){
+    // ★ Port du pattern AR : vidéos avec optoMode filtrées sur le sous-mode OPTOMOTOR courant.
+    //   Vidéos sans flag optoMode = génériques → visibles en tous sous-modes (comportement AR identique).
+    filtered = filtered.filter(function(v){ return !v.optoMode || v.optoMode === _opto_mode; });
   } else if (current === 'rcs'){
     // ★ RCS : les vidéos avec flag rcsSkin ne vont PAS dans le carrousel CHOISIS TON DRILL
     //   (elles s'affichent dans le conteneur dédié #dcog_rcs_yb_video DANS la section NIVEAU).
