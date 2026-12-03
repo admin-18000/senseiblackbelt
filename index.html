@@ -36944,15 +36944,17 @@ function _ar_cog_announce(now, W, H){
   //     (a) le footprint X de chaque cône, avec marge = rayon cible (anti-chevauchement visuel)
   //     (b) le holder sticks (empêche collision cible↔holder)
   //   Résultat : bilatéral dans toutes les configurations (1 ou 2 cônes, normal ou xb).
-  // ★ Y-range : aligné sur Dribble Math L-shape (yBot=0.62H) pour rester
-  //   AU-DESSUS de la zone de dribble du joueur (ballon traverse H*0.65 à H*0.95).
-  //   Évite les cibles basses qui chevauchaient la main dribbleuse.
-  var yTop = H*0.26, yBot = H*0.62;
+  // ★ Y-range : AU-DESSUS strict de la zone de dribble du joueur.
+  //   Le ballon traverse H*0.60 à H*0.95, la main dribbleuse descend jusqu'à H*0.60.
+  //   On fixe yBot=H*0.55 pour une marge nette — AUCUNE cible dans la main dribbleuse.
+  var yTop = H*0.22, yBot = H*0.55;
   // Calcul footprint X des cônes + corridor ballon (règle user : "rien entre ou sur les cônes")
   var coneAvoids = [];
   if (_ar_cfg.cones > 0){
     var Lc = _ar_layout(W, H);
-    var pad = r + W*0.015;
+    // ★ PAD élargi (r + W*0.04) : garantit qu'aucune cible ne colle au cône.
+    //   Ancien pad (r + W*0.015) laissait les cibles trop proches du cône.
+    var pad = r + W*0.04;
     if (Lc.xs.length === 1){
       coneAvoids.push([Lc.xs[0] - Lc.cw/2 - pad, Lc.xs[0] + Lc.cw/2 + pad]);
     } else {
@@ -36984,11 +36986,12 @@ function _ar_cog_announce(now, W, H){
   };
   for (var ca=0; ca<coneAvoids.length; ca++) bands = cut(bands, coneAvoids[ca][0], coneAvoids[ca][1]);
   if (holderL >= 0) bands = cut(bands, holderL, holderR);
-  // ★ ZONE DE DRIBBLE CENTRALE — le joueur dribble devant la caméra (W*0.38 à W*0.62).
+  // ★ ZONE DE DRIBBLE CENTRALE — le joueur dribble devant la caméra (W*0.32 à W*0.68).
   //   Le ballon y passe en permanence. Interdit aux cibles pour éviter que la main
   //   dribbleuse touche la cible sans que le user l'ait VU (= faux positif HIT).
   //   Capitalise la même règle que Dribble Math (xG=W/6, xD=5W/6 → centre libre).
-  bands = cut(bands, W*0.38, W*0.62);
+  //   Élargie à 36% W (vs 24% avant) : d'autant plus importante avec sticks/cross-body.
+  bands = cut(bands, W*0.32, W*0.68);
   bands = bands.filter(function(b){ return (b[1] - b[0]) > W*0.06; });   // bandes > 6% W
   // ★ Fallback : 2 bandes aux EXTRÉMITÉS gauche+droite (plus bilatéral que l'ancien
   //   fallback gauche uniquement qui causait l'empilement observé).
@@ -37037,8 +37040,8 @@ function _ar_cog_announce(now, W, H){
   //   sur les screenshots FOOTBALL US (3 cibles collées verticalement à droite).
   var yRangeTop = yTop, yRangeBot = yBot;
   if (bands.length === 1 && (bands[0][1] - bands[0][0]) < W * 0.25){
-    yRangeTop = H * 0.18;
-    yRangeBot = H * 0.62;    // reste au-dessus de la zone dribble
+    yRangeTop = H * 0.14;
+    yRangeBot = H * 0.55;    // reste au-dessus de la zone dribble (strict)
   }
   // Shuffle Y positions pour que les bandes ne soient pas liées à un Y fixe
   var ys = [yRangeTop, (yRangeTop+yRangeBot)/2, yRangeBot];
@@ -37080,11 +37083,13 @@ function _ar_cog_announce(now, W, H){
     }
     if (!moved) break;
   }
-  // ★ Clamp final défensif : garantit que x,y centre ≥ r+4 du bord canvas
-  //   (évite toute coupure visuelle des balles aux extrémités, capitalise le fix TDR)
+  // ★ Clamp final STRICT : garantit que les cibles restent AU-DESSUS de la zone dribble
+  //   ET loin des bords. Le clamp Y utilise yRangeBot (pas H-r-4 qui laissait passer
+  //   des cibles en bas d'écran), garantissant qu'AUCUNE cible ne passe dans la zone
+  //   de dribble du joueur (règle user : "rien dans la zone dribble").
   for (var sc=0; sc<slots.length; sc++){
     slots[sc].x = Math.max(r + 4, Math.min(W - r - 4, slots[sc].x));
-    slots[sc].y = Math.max(r + 4, Math.min(H - r - 4, slots[sc].y));
+    slots[sc].y = Math.max(r + 4, Math.min(yRangeBot, slots[sc].y));
   }
   // ★ Couleurs des disques (non-color drills) — rotation parmi 6 teintes SENSEI
   var discCols = _AR_COG_DISC_COLORS.slice().sort(function(){return Math.random()-0.5;});
