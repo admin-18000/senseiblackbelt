@@ -37001,17 +37001,12 @@ function _ar_cog_newQuestion(){
       kind: 'balls'
     };
   }
-  // ★ POSTES BASKET — réutilise _tdr_positions_pickTrio (3 appellations officielles)
+  // ★ POSTES BASKET — consigne = nom du poste en FR ou EN · cibles = chiffres 1-5
   if (t === 'positions'){
     if (typeof _tdr_positions_pickTrio !== 'function') return null;
     var pickedP = _tdr_positions_pickTrio();
     var enP = window._lang === 'en';
-    var allNamesP = [
-      enP ? pickedP.correct.en : pickedP.correct.fr,
-      pickedP.correct.abbr,
-      pickedP.correct.k
-    ];
-    var promptP = allNamesP[Math.floor(Math.random() * allNamesP.length)];
+    var promptP = enP ? pickedP.correct.en : pickedP.correct.fr;
     return {
       prompt: promptP,
       values: pickedP.trio,
@@ -39825,14 +39820,9 @@ function _tdr_positions_spawn(){
   var picked = _tdr_positions_pickTrio();
   _tdr_positionsCorrectKey = picked.correct.k;
   var en = window._lang === 'en';
-  // ★ Pioche aléatoire parmi les 3 appellations officielles de la langue courante :
-  //   nom complet · abréviation · numéro (= k). Zéro appellation inventée.
-  var allNames = [
-    en ? picked.correct.en : picked.correct.fr,
-    picked.correct.abbr,
-    picked.correct.k
-  ];
-  _tdr_positionsPrompt = allNames[Math.floor(Math.random() * allNames.length)];
+  // ★ Consigne = UNIQUEMENT le nom du poste dans la langue courante (FR ou EN).
+  //   PAS d'abréviation (PG/SG/...), PAS de numéro — les 3 cibles affichent les chiffres.
+  _tdr_positionsPrompt = en ? picked.correct.en : picked.correct.fr;
   // ★ LAYOUT L-SHAPE identique BALLES (xG=W/6, xD=5W/6, yHaut=0.30H, yBas=0.62H)
   var xG = Math.max(radius + 10, Math.round(W / 6));
   var xD = Math.min(W - radius - 10, Math.round(W * 5 / 6));
