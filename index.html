@@ -2881,7 +2881,7 @@ window._dojoBackHome = function(){
           <option value="sidetoside">L2 · SHIFTY (bouge sans arrêt côté à côté)</option>
           <option value="descending">L3 · Descending (barre qui descend)</option>
         </select>
-        <div id="dlim_drillDesc" style="margin-top:6px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5;padding:0 2px">Reste en position basse sous la barre · chrono +pts par seconde.</div>
+        <div id="dlim_drillDesc" style="margin-top:6px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5;padding:0 2px">Reste en position basse sous la barre · mesure du temps tenu.</div>
       </div>
       <div>
         <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:6px">🎚 HAUTEUR BARRE</div>
@@ -3173,6 +3173,15 @@ window._dojoBackHome = function(){
           <option value="c0_balls_inventor_ns">AR-221 · BALLES · INVENTEUR → BALLE · SANS CÔNE · SANS STICKS</option>
           <option value="c1_balls_inventor_ns">AR-222 · BALLES · INVENTEUR → BALLE · 1 CÔNE · SANS STICKS</option>
           <option value="c2_balls_inventor_ns">AR-223 · BALLES · INVENTEUR → BALLE · 2 CÔNES · SANS STICKS</option>
+          <option value="c0_positions">AR-224 · POSTES BASKET · SANS CÔNE</option>
+          <option value="c1_positions">AR-225 · POSTES BASKET · 1 CÔNE</option>
+          <option value="c2_positions">AR-226 · POSTES BASKET · 2 CÔNES</option>
+          <option value="c0_positions_xb">AR-227 · POSTES BASKET · SANS CÔNE · CROSS-BODY</option>
+          <option value="c1_positions_xb">AR-228 · POSTES BASKET · 1 CÔNE · CROSS-BODY</option>
+          <option value="c2_positions_xb">AR-229 · POSTES BASKET · 2 CÔNES · CROSS-BODY</option>
+          <option value="c0_positions_ns">AR-230 · POSTES BASKET · SANS CÔNE · SANS STICKS</option>
+          <option value="c1_positions_ns">AR-231 · POSTES BASKET · 1 CÔNE · SANS STICKS</option>
+          <option value="c2_positions_ns">AR-232 · POSTES BASKET · 2 CÔNES · SANS STICKS</option>
         </select>
         <div id="ar_drillDesc" style="margin-top:6px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5;padding:0 2px"></div>
       </div>
@@ -3199,10 +3208,11 @@ window._dojoBackHome = function(){
           style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid rgba(255,122,26,.5);
                  background:rgba(255,122,26,.1);color:#ff7a1a;cursor:pointer;
                  font-family:var(--font-cond);font-size:11px;font-weight:800;letter-spacing:.5px">
-          <option value="classic">⚪ CLASSIC · sticks uniformes</option>
-          <option value="target">🎯 TARGET · attrape la couleur annoncée (×3 pts)</option>
-          <option value="avoid">🚫 AVOID · évite le rouge (−15)</option>
-          <option value="rainbow">🌈 RAINBOW · 6 couleurs = bonus +100</option>
+          <option value="classic">R0 · CLASSIC · sticks uniformes</option>
+          <option value="color">R1 · CLASSIC COLOR · points par couleur</option>
+          <option value="target">R2 · COLOR TARGET · couleur annoncée (×3 pts)</option>
+          <option value="avoid">R3 · AVOID RED · évite le rouge (−15)</option>
+          <option value="rainbow">R4 · COMBO RAINBOW · 6 couleurs = +100</option>
         </select>
       </div>
       <!-- ★ RISE MODE toggle AR : flux continu (défaut) vs reset dur à 6 sticks -->
@@ -3744,6 +3754,23 @@ window._dojoBackHome = function(){
         <div style="font-size:18px;margin-bottom:3px">⚽🏀🎾</div>
         <div id="tdr_lblBalls">BALLES SPORT</div>
       </button>
+      <button class="tdr-mode-btn" data-mode="positions" onclick="_tdr_setMode('positions')"
+        style="flex:1;padding:10px 6px;border-radius:8px;border:1px solid #1e2535;
+               background:var(--dark3);color:#7a8299;cursor:pointer;position:relative;
+               font-family:var(--font-cond);font-size:10px;font-weight:700;letter-spacing:.5px">
+        <span style="position:absolute;top:4px;right:4px;background:#e63946;color:#fff;font-size:7px;font-weight:800;padding:1px 4px;border-radius:4px;letter-spacing:.5px;font-family:'Inter',sans-serif">NEW</span>
+        <div style="font-size:18px;margin-bottom:3px">🏀1️⃣5️⃣</div>
+        <div id="tdr_lblPositions">POSTES BASKET</div>
+      </button>
+    </div>
+
+    <!-- Panel POSTES BASKET : consigne poste (nom/nickname/abréviation) → cibles chiffres 1-5 -->
+    <div id="tdr_panelPositions" style="display:none">
+      <div style="padding:10px 12px;background:rgba(245,197,24,.06);border-left:2px solid rgba(245,197,24,.4);border-radius:4px;font-family:var(--font-cond);font-size:11px;color:#9aa3b3;line-height:1.5;margin-bottom:10px">
+        🏀 Un poste est annoncé (nom, surnom, ou abréviation). Les 3 cibles affichent des chiffres entre 1 et 5. HIT le chiffre correspondant.<br>
+        <span style="font-size:10px;opacity:.8">1 = Meneur · 2 = Arrière · 3 = Ailier · 4 = Ailier fort · 5 = Pivot</span>
+      </div>
+      <div style="font-size:9px;color:#7a8299;margin-top:4px;text-align:right">30s · 3 CIBLES</div>
     </div>
 
     <!-- Panel BALLES : 17 sous-modes de consigne → balle -->
@@ -33939,21 +33966,21 @@ function _dlim_analyzePose(poses, dt){
     else _dlim_sideState = 'center';
     if (prevSide !== _dlim_sideState && _dlim_sideState !== 'center'){
       _dlim_sides++;
-      if (inside && _dlim_dribbleActive) _dlim_score += 5;
+      // ★ Pas de _dlim_score — drill de MESURE posturale, pas de scoring
     }
   }
   if (inside){
     if (_dlim_dribbleActive){
       _dlim_timeHeld += dt;
       _dlim_bestHold = Math.max(_dlim_bestHold, _dlim_timeHeld);
-      _dlim_score += Math.round(dt * 10);
+      // ★ Pas de _dlim_score
     }
   } else {
     if (_dlim_lastInside){
       _dlim_breaks++;
       try { if (typeof _td_beep === 'function') _td_beep(220, 0.1, 0.15); } catch(e){}
       if (navigator.vibrate) navigator.vibrate([40,30,40]);
-      _dlim_score = Math.max(0, _dlim_score - 10);
+      // ★ Pas de _dlim_score (pas de pénalité points, le breaks++ est la mesure)
     }
   }
   _dlim_lastInside = inside;
@@ -36487,7 +36514,7 @@ window._ar_setDrill = function(v){
   // ★ AR17-AR40 / AR53-AR70 : couche cognitive — cibles = chiffres/lettres/couleurs + consigne
   //   Clé format : c{N}_{task}[_ns][_xb]  où N = 0|1|2 cônes · task = arith/parity/letter/color/geo2d/geo3d
   //   _ns = sans sticks (AR53-AR70+) · _xb = cross-body (uniquement si sticks présents)
-  var cogMatch = core.match(/^c([012])_(arith|parity|letter|color|geo2d|geo3d|balls_weight|balls_name|balls_player|balls_team|balls_comp|balls_fed|balls_stadium|balls_field|balls_surface|balls_gear|balls_rule|balls_point|balls_move|balls_position|balls_count|balls_duration|balls_inventor)$/);
+  var cogMatch = core.match(/^c([012])_(arith|parity|letter|color|geo2d|geo3d|balls_weight|balls_name|balls_player|balls_team|balls_comp|balls_fed|balls_stadium|balls_field|balls_surface|balls_gear|balls_rule|balls_point|balls_move|balls_position|balls_count|balls_duration|balls_inventor|positions)$/);
   if (cogMatch){
     _ar_cfg.mode = 'overhand';
     _ar_cfg.cones = parseInt(cogMatch[1], 10);
@@ -36708,6 +36735,28 @@ function _ar_applyLang(){
         baseFr.push('AR-'+(cogIdx)+' · '+ballsMetaTasksFr[task]+' · '+coneFr+' · SANS STICKS');
         cogIdx++;
       });
+    });
+    // PASSE 6 : AR-224 à AR-232 — POSTES BASKET × 3 cônes × 3 syms (std/CB/SANS STICKS)
+    [0,1,2].forEach(function(n){
+      var coneEn = (n===0) ? 'NO CONE' : (n+' CONE'+(n>1?'S':''));
+      var coneFr = (n===0) ? 'SANS CÔNE' : (n+' CÔNE'+(n>1?'S':''));
+      baseEn.push('AR-'+(cogIdx)+' · BASKETBALL POSITIONS · '+coneEn);
+      baseFr.push('AR-'+(cogIdx)+' · POSTES BASKET · '+coneFr);
+      cogIdx++;
+    });
+    [0,1,2].forEach(function(n){
+      var coneEn = (n===0) ? 'NO CONE' : (n+' CONE'+(n>1?'S':''));
+      var coneFr = (n===0) ? 'SANS CÔNE' : (n+' CÔNE'+(n>1?'S':''));
+      baseEn.push('AR-'+(cogIdx)+' · BASKETBALL POSITIONS · '+coneEn+' · CROSS-BODY');
+      baseFr.push('AR-'+(cogIdx)+' · POSTES BASKET · '+coneFr+' · CROSS-BODY');
+      cogIdx++;
+    });
+    [0,1,2].forEach(function(n){
+      var coneEn = (n===0) ? 'NO CONE' : (n+' CONE'+(n>1?'S':''));
+      var coneFr = (n===0) ? 'SANS CÔNE' : (n+' CÔNE'+(n>1?'S':''));
+      baseEn.push('AR-'+(cogIdx)+' · BASKETBALL POSITIONS · '+coneEn+' · NO STICKS');
+      baseFr.push('AR-'+(cogIdx)+' · POSTES BASKET · '+coneFr+' · SANS STICKS');
+      cogIdx++;
     });
     var lab = en ? baseEn : baseFr;
     for (var i=0;i<sel.options.length && i<lab.length;i++) sel.options[i].textContent = lab[i];
@@ -36947,6 +36996,22 @@ function _ar_cog_newQuestion(){
       kind: 'balls'
     };
   }
+  // ★ POSTES BASKET — réutilise _tdr_positions_pickTrio (même palette, même règles)
+  if (t === 'positions'){
+    if (typeof _tdr_positions_pickTrio !== 'function') return null;
+    var pickedP = _tdr_positions_pickTrio();
+    var enP = window._lang === 'en';
+    var allNamesP = enP
+      ? [pickedP.correct.en].concat(pickedP.correct.en_alt || [])
+      : [pickedP.correct.fr].concat(pickedP.correct.fr_alt || []);
+    var promptP = allNamesP[Math.floor(Math.random() * allNamesP.length)];
+    return {
+      prompt: promptP,
+      values: pickedP.trio,
+      answer: pickedP.correct,
+      kind: 'positions'
+    };
+  }
   return null;
 }
 function _ar_cog_announce(now, W, H){
@@ -37133,7 +37198,7 @@ function _ar_cog_endRound(now, extraPause){
 function _ar_cog_isCorrect(targetValue){
   var tt = _ar_cfg.taskType;
   // Pour color/geo2d/geo3d/balls : l'answer est un objet → compare .k
-  if (tt === 'color' || tt === 'geo2d' || tt === 'geo3d' || tt.indexOf('balls_') === 0){
+  if (tt === 'color' || tt === 'geo2d' || tt === 'geo3d' || tt.indexOf('balls_') === 0 || tt === 'positions'){
     return (_ar_cog_answer && targetValue && _ar_cog_answer.k === targetValue.k);
   }
   return (targetValue === _ar_cog_answer);
@@ -37249,6 +37314,15 @@ function _ar_cog_draw(W, H, now){
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
       ctx.strokeText(txt, t.x, t.y);
       ctx.fillText(txt, t.x, t.y);
+    } else if (t.kind === 'positions' && t.value){
+      // ★ POSTES BASKET : chiffre 1-5 blanc centré sur le disque coloré
+      var txtP = String(t.value.k);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold '+Math.round(t.r*1.2)+'px "Bebas Neue",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.strokeText(txtP, t.x, t.y);
+      ctx.fillText(txtP, t.x, t.y);
     } else if (t.kind === 'geo2d' && typeof _opto_geo_draw2DShape === 'function' && t.value){
       // ★ Rendu natif de GEO-2D (ligne 39760+), même code, taille adaptée au disque
       _opto_geo_draw2DShape(ctx, t.x, t.y, t.r*0.75, t.value.k);
@@ -39209,21 +39283,23 @@ function _tdr_setMode(m) {
   var se  = document.getElementById('tdr_panelSensei');
   var cp  = document.getElementById('tdr_panelColor');
   var bp  = document.getElementById('tdr_panelBalls');
+  var pp  = document.getElementById('tdr_panelPositions');
   var cb  = document.getElementById('tdr_commonBottom');
   if (r)  r.style.display  = m === 'reaction'   ? 'block' : 'none';
   if (rh) rh.style.display = m === 'rhythm'     ? 'block' : 'none';
   if (se) se.style.display = m === 'sensei'     ? 'block' : 'none';
   if (cp) cp.style.display = m === 'color'      ? 'block' : 'none';
   if (bp) bp.style.display = m === 'balls'      ? 'block' : 'none';
+  if (pp) pp.style.display = m === 'positions'  ? 'block' : 'none';
   // Le drill color a ses propres boutons DÉMARRER/SAVE
   // → on cache le bloc commun (guide, cam, TV, status, boutons, résultats, historique)
-  // ★ Le mode "balls" RÉUTILISE le pipeline reaction (caméra + REC + HIT TDR strict)
+  // ★ Le mode "balls"/"positions" RÉUTILISE le pipeline reaction (caméra + REC + HIT TDR strict)
   //   → garde le bloc commun affiché, juste la spawn/draw change.
   var isNewDrill = (m === 'color');
   if (cb) cb.style.display = isNewDrill ? 'none' : 'block';
   // La vieille carte "Choisis ton drill" est redondante en mode Sensei et aussi pour les nouveaux
   var chooseCard = document.getElementById('td_chooseDrillCard');
-  if (chooseCard) chooseCard.style.display = (m === 'sensei' || isNewDrill || m === 'balls') ? 'none' : 'block';
+  if (chooseCard) chooseCard.style.display = (m === 'sensei' || isNewDrill || m === 'balls' || m === 'positions') ? 'none' : 'block';
   document.querySelectorAll('.tdr-mode-btn').forEach(function(b) {
     b.style.background = b.dataset.mode === m ? 'rgba(245,197,24,.2)' : 'var(--dark3)';
     b.style.color      = b.dataset.mode === m ? '#f5c518' : '#7a8299';
@@ -39704,6 +39780,96 @@ function _tdr_balls_spawn() {
   });
 }
 
+/* ════════ TDR — MODE POSTES BASKET — port du moteur BALLES (data only) ═══════
+   Consigne annonce un poste (nom FR/EN, surnom ou abréviation) parmi 5.
+   3 cibles affichent des chiffres entre 1 et 5 (correct + 2 distracteurs).
+   Capitalise 100% sur _tdr_balls_spawn (layout L-shape + HIT TDR strict).
+   Zéro moteur inventé : spawn, HIT, chrono, REC inchangés.
+═══════════════════════════════════════════════════════════════════════════════ */
+var _TDR_POSITIONS = [
+  { k:'1', fr:'MENEUR DE JEU',   en:'POINT GUARD',
+    fr_alt:['LE 1','DISTRIBUTEUR','PLAYMAKER','1','FLOOR GENERAL'],
+    en_alt:['PG','THE ONE','FLOOR GENERAL','1','PLAYMAKER'] },
+  { k:'2', fr:'ARRIÈRE',         en:'SHOOTING GUARD',
+    fr_alt:['LE 2','SCOREUR','SHOOTEUR ARRIÈRE','2','OFF-GUARD'],
+    en_alt:['SG','THE TWO','TWO-GUARD','2','OFF-GUARD'] },
+  { k:'3', fr:'AILIER',          en:'SMALL FORWARD',
+    fr_alt:['LE 3','SWINGMAN','3','PETIT AILIER','WING'],
+    en_alt:['SF','THE THREE','SWINGMAN','3','WING'] },
+  { k:'4', fr:'AILIER FORT',     en:'POWER FORWARD',
+    fr_alt:['LE 4','QUATRE INTÉRIEUR','4','POST-4','STRETCH-4'],
+    en_alt:['PF','THE FOUR','STRETCH FOUR','4','FOUR-MAN'] },
+  { k:'5', fr:'PIVOT',            en:'CENTER',
+    fr_alt:['LE 5','GRAND','INTÉRIEUR HAUT','5','CENTRE'],
+    en_alt:['C','THE FIVE','BIG MAN','5-MAN','5'] }
+];
+var _tdr_positionsCorrectKey = null;
+var _tdr_positionsPrompt = '';
+var _tdr_positions_spawnTimer = null;
+
+function _tdr_positions_pickTrio(){
+  // Pige 1 bon poste + 2 distracteurs parmi [1,2,3,4,5]
+  var pool = _TDR_POSITIONS.slice();
+  var correctIdx = Math.floor(Math.random() * pool.length);
+  var correct = pool[correctIdx];
+  var distractors = pool.filter(function(p){ return p.k !== correct.k; });
+  distractors.sort(function(){return Math.random()-0.5;});
+  var trio = [correct, distractors[0], distractors[1]];
+  trio.sort(function(){return Math.random()-0.5;});
+  return { trio:trio, correct:correct };
+}
+
+function _tdr_positions_spawn(){
+  if (!_tdr_canvas) return;
+  var W = _tdr_canvas.width, H = _tdr_canvas.height;
+  var radius = Math.round(Math.min(W * 0.075, H * 0.13));   // ★ IDENTIQUE TDR Reaction + BALLES
+  var picked = _tdr_positions_pickTrio();
+  _tdr_positionsCorrectKey = picked.correct.k;
+  var en = window._lang === 'en';
+  // ★ Pioche aléatoire parmi : nom officiel + surnoms + abréviation + numéro
+  //   → variété lexicale maximale (comme BALLES JOUEUR qui pioche dans un array)
+  var allNames = [picked.correct.fr, picked.correct.en].concat(picked.correct.fr_alt || []).concat(picked.correct.en_alt || []);
+  // Si langue EN, bias vers EN variants (fr + en_alt), sinon FR (fr + fr_alt)
+  allNames = en
+    ? [picked.correct.en].concat(picked.correct.en_alt || [])
+    : [picked.correct.fr].concat(picked.correct.fr_alt || []);
+  _tdr_positionsPrompt = allNames[Math.floor(Math.random() * allNames.length)];
+  // ★ LAYOUT L-SHAPE identique BALLES (xG=W/6, xD=5W/6, yHaut=0.30H, yBas=0.62H)
+  var xG = Math.max(radius + 10, Math.round(W / 6));
+  var xD = Math.min(W - radius - 10, Math.round(W * 5 / 6));
+  var yHaut = Math.round(H * 0.30);
+  var yBas  = Math.round(H * 0.62);
+  if ((yBas - yHaut) < radius * 2.4) {
+    var mid = (yHaut + yBas) / 2;
+    yHaut = Math.round(mid - radius * 1.2);
+    yBas  = Math.round(mid + radius * 1.2);
+  }
+  var configs = [
+    {base:'bas',  coude:'gauche'}, {base:'bas',  coude:'droite'},
+    {base:'haut', coude:'gauche'}, {base:'haut', coude:'droite'}
+  ];
+  var cfg = configs[Math.floor(Math.random() * configs.length)];
+  var yBase  = (cfg.base === 'bas')    ? yBas : yHaut;
+  var yCoude = (cfg.base === 'bas')    ? yHaut : yBas;
+  var xCoude = (cfg.coude === 'gauche') ? xG : xD;
+  var slots3 = [
+    { x: xG, y: yBase }, { x: xD, y: yBase }, { x: xCoude, y: yCoude }
+  ];
+  slots3.sort(function(){ return Math.random()-0.5; });
+  var palette = ['#f5c518','#4cc9f0','#22c55e','#f97316','#e63946','#9f64e6'];
+  var colors = palette.slice().sort(function(){return Math.random()-0.5;}).slice(0,3);
+  picked.trio.forEach(function(p, i){
+    _tdr_targets.push({
+      x: slots3[i].x, y: slots3[i].y, r: radius, color: colors[i],
+      born: Date.now(), ttl: 2800,
+      hit: false, hitTime: 0,
+      posKey: p.k, posNumber: true,
+      posCorrect: (p.k === _tdr_positionsCorrectKey)
+    });
+    _tdr_total++;
+  });
+}
+
 
 /* ════════════ TDR — MODE SENSEI (drill de mimétisme) ════════════ */
 /* ════════════════════════════════════════════════════════════════
@@ -40172,7 +40338,22 @@ function _tdr_drawTargets(ctx, W, H) {
     var spawnRamp = Math.min(1, (now - t.born) / 250); var pulse = 1 + (0.08 + proximity*0.15) * spawnRamp * Math.sin(now / (120 - proximity*60));
     ctx.save();
     ctx.globalAlpha = alpha;
-    if (t.ballImg){
+    if (t.posNumber){
+      // ★ MODE POSTES BASKET : disque coloré + chiffre blanc centré
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2);
+      ctx.fillStyle = t.color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      ctx.lineWidth = Math.max(2, t.r * 0.08);
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold ' + Math.round(t.r * 1.2) + 'px "Bebas Neue",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 6;
+      ctx.fillText(t.posKey, t.x, t.y + Math.round(t.r * 0.05));
+      ctx.shadowBlur = 0;
+    } else if (t.ballImg){
       // ★ MODE BALLES :
       //   - Balles rondes (6/8) : affichées exactement au diamètre 2r (= cible TDR stricte).
       //   - Rugby + foot US : ratio naturel conservé (largeur 2r, hauteur = 2r × h/w natif),
@@ -40251,6 +40432,21 @@ function _tdr_drawTargets(ctx, W, H) {
     ctx.fillText(_tdr_ballsPrompt, W2/2, cy);
     ctx.restore();
   }
+  // ★ MODE POSTES BASKET : même pattern que BALLES pour la consigne
+  if (_tdr_mode === 'positions' && _tdr_positionsPrompt){
+    ctx.save();
+    var W3 = ctx.canvas.width, H3 = ctx.canvas.height;
+    var fs3 = Math.round(Math.max(H3*0.075, 48));
+    ctx.font = 'bold '+fs3+'px "Bebas Neue","Barlow Condensed",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var cy3 = H3*0.20;
+    ctx.lineWidth = Math.max(5, fs3*0.14);
+    ctx.strokeStyle = 'rgba(0,0,0,0.92)';
+    ctx.strokeText(_tdr_positionsPrompt, W3/2, cy3);
+    ctx.fillStyle = '#f5c518';
+    ctx.fillText(_tdr_positionsPrompt, W3/2, cy3);
+    ctx.restore();
+  }
   // Particules explosion
   _tdr_drawParticles(ctx);
   // Expiration targets
@@ -40275,6 +40471,10 @@ function _tdr_spawnTarget() {
   //   → sinon le fondu de l'ancienne cible chevauche les 3 nouvelles cibles.
   if (_tdr_mode === 'balls'){
     if (_tdr_targets.length === 0) _tdr_balls_spawn();
+    return;
+  }
+  if (_tdr_mode === 'positions'){
+    if (_tdr_targets.length === 0) _tdr_positions_spawn();
     return;
   }
   var W = _tdr_canvas.width, H = _tdr_canvas.height;
@@ -40362,10 +40562,11 @@ function _tdr_checkHits(poses) {
         t.hit = true; // marquer immédiatement pour éviter double-hit G+D
         t.hitTime = Date.now();
         var rt = Date.now() - t.born;
-        // ★ MODE BALLES : réponse correcte = score+, mauvaise balle = pas de score (silencieux),
+        // ★ MODE BALLES et POSTES : réponse correcte = score+, mauvaise = pas de score (silencieux),
         //   mais dans les deux cas on expire les 2 autres cibles pour avancer au round suivant.
-        if (t.ballImg){
-          if (t.ballCorrect){
+        if (t.ballImg || t.posNumber){
+          var isCorrect = t.ballImg ? t.ballCorrect : t.posCorrect;
+          if (isCorrect){
             _tdr_reactionTimes.push(rt);
             _tdr_hits++; _tdr_streak++;
             var bonusB = Math.max(0, Math.round((2800-rt)/200));
