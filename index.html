@@ -3192,6 +3192,19 @@ window._dojoBackHome = function(){
           <button class="ar-dur-btn" data-sec="120" onclick="_ar_setDur(120)" style="flex:1;min-width:60px;padding:7px 4px;border-radius:7px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .15s">2min</button>
         </div>
       </div>
+      <!-- ★ MODE COULEURS AR — port du système RCS scoring -->
+      <div>
+        <div id="ar_lblScoring" style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:6px">🎨 MODE COULEURS</div>
+        <select id="ar_sel_scoring" onchange="_ar_setScoringMode(this.value)"
+          style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid rgba(255,122,26,.5);
+                 background:rgba(255,122,26,.1);color:#ff7a1a;cursor:pointer;
+                 font-family:var(--font-cond);font-size:11px;font-weight:800;letter-spacing:.5px">
+          <option value="classic">⚪ CLASSIC · sticks uniformes</option>
+          <option value="target">🎯 TARGET · attrape la couleur annoncée (×3 pts)</option>
+          <option value="avoid">🚫 AVOID · évite le rouge (−15)</option>
+          <option value="rainbow">🌈 RAINBOW · 6 couleurs = bonus +100</option>
+        </select>
+      </div>
       <!-- ★ RISE MODE toggle AR : flux continu (défaut) vs reset dur à 6 sticks -->
       <div>
         <div id="ar_lblRise" style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:6px">🔁 FLUX</div>
@@ -36548,6 +36561,15 @@ window._ar_setDrill = function(v){
 };
 window._ar_setHand = function(h){ _ar_cfg.hand = h; _ar_refreshUI(); };
 window._ar_setDur  = function(s){ _ar_cfg.dur = s; _ar_refreshUI(); };
+// ★ MODE COULEURS AR — toggle scoring color (classic/target/avoid/rainbow)
+//   Port direct du pattern RCS _dcog_rcs_setMode. Réinit du refill après changement.
+window._ar_setScoringMode = function(m){
+  window._ar_scoringMode = m;
+  if (typeof _ar_sticks_reset === 'function') _ar_sticks_reset();
+  if (typeof _ar_sticks_refill === 'function') _ar_sticks_refill();
+  var sel = document.getElementById('ar_sel_scoring');
+  if (sel && sel.value !== m) sel.value = m;
+};
 // ★ RISE MODE AR — toggle flux continu / reset dur (défaut ON)
 window._ar_setRise = function(v){
   window._ar_riseMode = !!v;
@@ -37260,6 +37282,15 @@ var _AR_STICK_HIT_DELAY = 350;       // après un HIT cible, délai avant drop (
 //   Défaut RCS : false (session de mesure clinique à 6 sticks).
 //   Variable partagée via window pour que le toggle UI puisse la basculer.
 if (typeof window._ar_riseMode === 'undefined') window._ar_riseMode = true;
+// ★ MODE COULEURS AR — port direct du système RCS couleurs (classic/target/avoid/rainbow).
+//   Utilise la même palette _RCS_PALETTE et la même fonction _dcog_rcs_pickColorsForRun.
+//   Scoring identique : TARGET +pts×3 sur bonne couleur, AVOID -15 sur rouge,
+//   RAINBOW combo ×2 sur 3 couleurs consécutives + bonus +100 à 6 couleurs distinctes.
+if (typeof window._ar_scoringMode === 'undefined') window._ar_scoringMode = 'classic';
+var _ar_sticksTargetColor = null;     // mode TARGET : couleur à viser
+var _ar_sticksColorsCaught = {};      // mode RAINBOW : set couleurs attrapées
+var _ar_sticksPointsScore = 0;        // score cumulé en mode couleur
+var _ar_sticksRainbowBonus = false;   // flag pour éviter double bonus
 var _ar_sticks        = [];
 var _ar_sticks_dropOrder = [];
 var _ar_sticks_curIdx = 0;
@@ -37315,8 +37346,20 @@ function _ar_sticks_bbox(idx, s, W, H){
 }
 function _ar_sticks_refill(){
   _ar_sticks = [];
+  // ★ MODE COULEURS : assigne 1 couleur par stick (port RCS startRun ligne 45104-45127)
+  var colorAssign = (window._ar_scoringMode !== 'classic' && typeof _dcog_rcs_pickColorsForRun === 'function')
+                    ? _dcog_rcs_pickColorsForRun() : null;
   for (var i=0;i<_AR_STICK_COUNT;i++){
-    _ar_sticks.push({ idx:i, state:'hanging', dropStartTs:0, catchTs:0 });
+    var stick = { idx:i, state:'hanging', dropStartTs:0, catchTs:0 };
+    if (colorAssign){
+      var c = colorAssign[i];
+      stick.color = c.hex;
+      stick.colorKey = c.key;
+      stick.colorName_fr = c.name_fr;
+      stick.colorName_en = c.name_en;
+      stick.points = c.pts;
+    }
+    _ar_sticks.push(stick);
   }
   // Ordre aléatoire de drop (identique RCS classic)
   var order = [];
@@ -37327,6 +37370,11 @@ function _ar_sticks_refill(){
   }
   _ar_sticks_dropOrder = order;
   _ar_sticks_curIdx = 0;
+  // Mode TARGET : init la 1re couleur à viser (port RCS startRun ligne 45130)
+  if (window._ar_scoringMode === 'target' && _ar_sticks.length){
+    var pool = _ar_sticks.filter(function(s){return s.colorKey;});
+    if (pool.length) _ar_sticksTargetColor = pool[Math.floor(Math.random()*pool.length)].colorKey;
+  }
 }
 function _ar_sticks_reset(){
   _ar_sticks = [];
@@ -37336,6 +37384,11 @@ function _ar_sticks_reset(){
   _ar_sticks_misses = 0;
   _ar_sticks_lastDropTs = 0;
   _ar_sticks_prevWrist = null;
+  // ★ Reset état couleurs (mode COULEURS)
+  _ar_sticksTargetColor = null;
+  _ar_sticksColorsCaught = {};
+  _ar_sticksPointsScore = 0;
+  _ar_sticksRainbowBonus = false;
 }
 function _ar_sticks_anyFalling(){
   for (var i=0;i<_ar_sticks.length;i++) if (_ar_sticks[i].state === 'falling') return true;
@@ -37419,9 +37472,42 @@ function _ar_sticks_tick(poses, W, H, now){
         _ar_sticks_catches++;
         var rt = age;
         var pts = 10 + Math.max(0, Math.round((_AR_STICK_FALL_MS - rt)/(_AR_STICK_FALL_MS/10)));
-        // ★ Pas de score si drill sans cibles (AR9/AR10/AR14/AR15) — user : "pas de mécanisme de POINTS"
-        if (_ar_cfg.targets) _opto_score += pts;
-        if (_ar_cfg.targets) _ar_fx.push({ x: bb.x + bb.w/2, y: bb.y + bb.h/2, txt:'+'+pts, color:'#f5c518', born:now });
+        // ★ MODE COULEURS AR — port du scoring RCS _dcog_rcs_onCatch (ligne 45519-45546)
+        if (window._ar_scoringMode !== 'classic' && s.points){
+          var mode = window._ar_scoringMode;
+          var gain = s.points;
+          var floatColor = '#2dc653';
+          if (mode === 'target'){
+            if (_ar_sticksTargetColor === s.colorKey){ gain = s.points * 3; floatColor = '#f5c518'; }
+          } else if (mode === 'avoid'){
+            if (s.colorKey === 'red'){ gain = -15; floatColor = '#e63946'; }
+          } else if (mode === 'rainbow'){
+            _ar_sticksColorsCaught[s.colorKey] = (_ar_sticksColorsCaught[s.colorKey]||0)+1;
+            // Combo ×2 si les 3 derniers catches = 3 couleurs distinctes
+            var lastKeys = _ar_sticks.filter(function(st){return st.state==='caught';}).slice(-3).map(function(st){return st.colorKey;});
+            var uniq = {}; lastKeys.forEach(function(kk){uniq[kk]=1;});
+            if (lastKeys.length === 3 && Object.keys(uniq).length === 3){ gain *= 2; floatColor = '#ff6b35'; }
+            // Bonus RAINBOW : 6 couleurs distinctes attrapées
+            if (!_ar_sticksRainbowBonus && Object.keys(_ar_sticksColorsCaught).length >= 6){
+              _ar_sticksRainbowBonus = true;
+              _ar_sticksPointsScore += 100;
+              if (_ar_cfg.targets) _opto_score += 100;
+              _ar_fx.push({ x: bb.x + bb.w/2, y: bb.y, txt:'RAINBOW +100', color:'#f5c518', born:now });
+            }
+          }
+          _ar_sticksPointsScore = Math.max(0, _ar_sticksPointsScore + gain);
+          if (_ar_cfg.targets) _opto_score = Math.max(0, _opto_score + gain);
+          _ar_fx.push({ x: bb.x + bb.w/2, y: bb.y - bb.h*0.3, txt:(gain>=0?'+':'')+gain, color:floatColor, born:now });
+          // Mode TARGET : re-tirer une nouvelle couleur cible parmi les restantes hanging
+          if (mode === 'target'){
+            var remain = _ar_sticks.filter(function(st){return st.state==='hanging' && st.colorKey;});
+            _ar_sticksTargetColor = remain.length ? remain[Math.floor(Math.random()*remain.length)].colorKey : null;
+          }
+        } else {
+          // ★ Pas de score si drill sans cibles (AR9/AR10/AR14/AR15) — user : "pas de mécanisme de POINTS"
+          if (_ar_cfg.targets) _opto_score += pts;
+          if (_ar_cfg.targets) _ar_fx.push({ x: bb.x + bb.w/2, y: bb.y + bb.h/2, txt:'+'+pts, color:'#f5c518', born:now });
+        }
         if (typeof _td_beep === 'function') _td_beep(1760, 0.05, 0.11);
         if (navigator.vibrate) navigator.vibrate(22);
         break;
@@ -37479,6 +37565,11 @@ function _ar_sticks_draw(ctx, W, H){
     if (s.state === 'caught')      { bodyColor=SK.caught; capColor=SK.capDim; glowColor=SK.caughtGlow; }
     else if (s.state === 'falling'){ bodyColor=SK.fall;   capColor=SK.cap;    glowColor=SK.fallGlow;    }
     else                           { bodyColor=SK.hang;   capColor=SK.cap;    glowColor='rgba(0,0,0,0.5)'; }
+    // ★ MODE COULEURS AR : override body/glow par la couleur individuelle du stick (port RCS)
+    if (window._ar_scoringMode !== 'classic' && s.color){
+      bodyColor = s.color;
+      glowColor = s.color;
+    }
     ctx.save();
     if (s.state === 'falling' || s.state === 'caught'){
       ctx.shadowBlur = 14; ctx.shadowColor = glowColor;
