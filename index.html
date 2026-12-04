@@ -3764,11 +3764,17 @@ window._dojoBackHome = function(){
       </button>
     </div>
 
-    <!-- Panel POSTES BASKET : consigne poste (nom/nickname/abréviation) → cibles chiffres 1-5 -->
+    <!-- Panel POSTES BASKET : consigne poste (nom OU abréviation OU numéro) → cibles chiffres 1-5 -->
     <div id="tdr_panelPositions" style="display:none">
       <div style="padding:10px 12px;background:rgba(245,197,24,.06);border-left:2px solid rgba(245,197,24,.4);border-radius:4px;font-family:var(--font-cond);font-size:11px;color:#9aa3b3;line-height:1.5;margin-bottom:10px">
-        🏀 Un poste est annoncé (nom, surnom, ou abréviation). Les 3 cibles affichent des chiffres entre 1 et 5. HIT le chiffre correspondant.<br>
-        <span style="font-size:10px;opacity:.8">1 = Meneur · 2 = Arrière · 3 = Ailier · 4 = Ailier fort · 5 = Pivot</span>
+        🏀 Un poste est annoncé — <b>nom complet</b>, <b>abréviation</b> ou <b>numéro</b>. HIT le chiffre correspondant parmi les 3 cibles.<br>
+        <span style="font-size:10px;opacity:.85">
+          1 · Meneur de jeu · Point Guard (PG)<br>
+          2 · Arrière · Shooting Guard (SG)<br>
+          3 · Ailier · Small Forward (SF)<br>
+          4 · Ailier fort · Power Forward (PF)<br>
+          5 · Pivot · Center (C)
+        </span>
       </div>
       <div style="font-size:9px;color:#7a8299;margin-top:4px;text-align:right">30s · 3 CIBLES</div>
     </div>
@@ -36996,14 +37002,16 @@ function _ar_cog_newQuestion(){
       kind: 'balls'
     };
   }
-  // ★ POSTES BASKET — réutilise _tdr_positions_pickTrio (même palette, même règles)
+  // ★ POSTES BASKET — réutilise _tdr_positions_pickTrio (3 appellations officielles)
   if (t === 'positions'){
     if (typeof _tdr_positions_pickTrio !== 'function') return null;
     var pickedP = _tdr_positions_pickTrio();
     var enP = window._lang === 'en';
-    var allNamesP = enP
-      ? [pickedP.correct.en].concat(pickedP.correct.en_alt || [])
-      : [pickedP.correct.fr].concat(pickedP.correct.fr_alt || []);
+    var allNamesP = [
+      enP ? pickedP.correct.en : pickedP.correct.fr,
+      pickedP.correct.abbr,
+      pickedP.correct.k
+    ];
     var promptP = allNamesP[Math.floor(Math.random() * allNamesP.length)];
     return {
       prompt: promptP,
@@ -39786,22 +39794,14 @@ function _tdr_balls_spawn() {
    Capitalise 100% sur _tdr_balls_spawn (layout L-shape + HIT TDR strict).
    Zéro moteur inventé : spawn, HIT, chrono, REC inchangés.
 ═══════════════════════════════════════════════════════════════════════════════ */
+// ★ Pool strict : 5 postes × 4 appellations officielles = NOM FR + NOM EN + ABRÉVIATION + CHIFFRE.
+//   Zéro surnom inventé, zéro variation douteuse.
 var _TDR_POSITIONS = [
-  { k:'1', fr:'MENEUR DE JEU',   en:'POINT GUARD',
-    fr_alt:['LE 1','DISTRIBUTEUR','PLAYMAKER','1','FLOOR GENERAL'],
-    en_alt:['PG','THE ONE','FLOOR GENERAL','1','PLAYMAKER'] },
-  { k:'2', fr:'ARRIÈRE',         en:'SHOOTING GUARD',
-    fr_alt:['LE 2','SCOREUR','SHOOTEUR ARRIÈRE','2','OFF-GUARD'],
-    en_alt:['SG','THE TWO','TWO-GUARD','2','OFF-GUARD'] },
-  { k:'3', fr:'AILIER',          en:'SMALL FORWARD',
-    fr_alt:['LE 3','SWINGMAN','3','PETIT AILIER','WING'],
-    en_alt:['SF','THE THREE','SWINGMAN','3','WING'] },
-  { k:'4', fr:'AILIER FORT',     en:'POWER FORWARD',
-    fr_alt:['LE 4','QUATRE INTÉRIEUR','4','POST-4','STRETCH-4'],
-    en_alt:['PF','THE FOUR','STRETCH FOUR','4','FOUR-MAN'] },
-  { k:'5', fr:'PIVOT',            en:'CENTER',
-    fr_alt:['LE 5','GRAND','INTÉRIEUR HAUT','5','CENTRE'],
-    en_alt:['C','THE FIVE','BIG MAN','5-MAN','5'] }
+  { k:'1', fr:'MENEUR DE JEU',  en:'POINT GUARD',     abbr:'PG' },
+  { k:'2', fr:'ARRIÈRE',        en:'SHOOTING GUARD',  abbr:'SG' },
+  { k:'3', fr:'AILIER',         en:'SMALL FORWARD',   abbr:'SF' },
+  { k:'4', fr:'AILIER FORT',    en:'POWER FORWARD',   abbr:'PF' },
+  { k:'5', fr:'PIVOT',          en:'CENTER',          abbr:'C'  }
 ];
 var _tdr_positionsCorrectKey = null;
 var _tdr_positionsPrompt = '';
@@ -39826,13 +39826,13 @@ function _tdr_positions_spawn(){
   var picked = _tdr_positions_pickTrio();
   _tdr_positionsCorrectKey = picked.correct.k;
   var en = window._lang === 'en';
-  // ★ Pioche aléatoire parmi : nom officiel + surnoms + abréviation + numéro
-  //   → variété lexicale maximale (comme BALLES JOUEUR qui pioche dans un array)
-  var allNames = [picked.correct.fr, picked.correct.en].concat(picked.correct.fr_alt || []).concat(picked.correct.en_alt || []);
-  // Si langue EN, bias vers EN variants (fr + en_alt), sinon FR (fr + fr_alt)
-  allNames = en
-    ? [picked.correct.en].concat(picked.correct.en_alt || [])
-    : [picked.correct.fr].concat(picked.correct.fr_alt || []);
+  // ★ Pioche aléatoire parmi les 3 appellations officielles de la langue courante :
+  //   nom complet · abréviation · numéro (= k). Zéro appellation inventée.
+  var allNames = [
+    en ? picked.correct.en : picked.correct.fr,
+    picked.correct.abbr,
+    picked.correct.k
+  ];
   _tdr_positionsPrompt = allNames[Math.floor(Math.random() * allNames.length)];
   // ★ LAYOUT L-SHAPE identique BALLES (xG=W/6, xD=5W/6, yHaut=0.30H, yBas=0.62H)
   var xG = Math.max(radius + 10, Math.round(W / 6));
