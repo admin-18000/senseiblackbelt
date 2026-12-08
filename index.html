@@ -36542,11 +36542,20 @@ function _ar_desc(){
   }
   // AR-11 / AR-16 / AR-53+ (cog c0 sans sticks) : pas de cône
   if (n === 0){
-    // ★ BILATÉRAL (AR-235+) : sticks répartis G/D, dribble centré, main libre catch des 2 côtés
+    // ★ BILATÉRAL (AR-235-294) : sticks répartis G/D, dribble centré, main libre catch des 2 côtés
+    //   Consigne mentionne les couleurs assignées à chaque côté (source : _RCS_PALETTE).
     if (_ar_cfg.sticks && window._ar_bisym){
+      var _bi = window._ar_bisym;
+      var _findCol = function(key){
+        if (typeof _RCS_PALETTE === 'undefined') return { name_fr:key, name_en:key };
+        for (var _p=0;_p<_RCS_PALETTE.length;_p++) if (_RCS_PALETTE[_p].key === key) return _RCS_PALETTE[_p];
+        return { name_fr:key, name_en:key };
+      };
+      var _lCol = _findCol(_bi.leftKey);
+      var _rCol = _findCol(_bi.rightKey);
       return en
-        ? ('Dribble in the centre · catch the falling sticks on the left AND the right with your ' + handSticks + '.')
-        : ('Dribble au centre · attrape les sticks qui tombent à gauche ET à droite avec la ' + handSticks + '.');
+        ? ('Dribble in the centre · catch the ' + _lCol.name_en + ' sticks on the LEFT and the ' + _rCol.name_en + ' sticks on the RIGHT with your ' + handSticks + '.')
+        : ('Dribble au centre · attrape les sticks ' + _lCol.name_fr + 'S à GAUCHE et les sticks ' + _rCol.name_fr + 'S à DROITE avec la ' + handSticks + '.');
     }
     // AR-233/234 : sticks seuls, pas de cibles
     if (_ar_cfg.sticks && !_ar_cfg.targets){
@@ -37881,7 +37890,9 @@ function _ar_sticks_draw(ctx, W, H){
     else if (s.state === 'falling'){ bodyColor=SK.fall;   capColor=SK.cap;    glowColor=SK.fallGlow;    }
     else                           { bodyColor=SK.hang;   capColor=SK.cap;    glowColor='rgba(0,0,0,0.5)'; }
     // ★ MODE COULEURS AR : override body/glow par la couleur individuelle du stick (port RCS)
-    if (window._ar_scoringMode !== 'classic' && s.color){
+    //   ★ BILATÉRAL : la couleur par côté EST le drill → toujours appliquer en bisym,
+    //     peu importe le scoringMode (classic inclus).
+    if (s.color && (window._ar_bisym || window._ar_scoringMode !== 'classic')){
       bodyColor = s.color;
       glowColor = s.color;
     }
