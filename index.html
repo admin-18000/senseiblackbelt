@@ -29681,7 +29681,7 @@ function _tdr_startRec(){
   _tdr_recorder = null; _tdr_recChunks = []; _tdr_recSec = 0; _tdr_recActive = false; if (typeof _tdr_recPending !== 'undefined') _tdr_recPending = false;
   var cv=document.getElementById('sensei-cam-canvas')||document.getElementById('tdr_canvas');if(!cv)return;
   var stream=null;
-  try{stream=cv.captureStream?cv.captureStream(25):cv.mozCaptureStream?cv.mozCaptureStream(25):null;}catch(e){}
+  try{stream=cv.captureStream?cv.captureStream(30):cv.mozCaptureStream?cv.mozCaptureStream(30):null;}catch(e){}
   if(!stream || !stream.getTracks || stream.getTracks().length === 0){
     _tdr_recError(_t('Capture impossible — relance la caméra','Capture failed — restart camera'));return;
   }
@@ -29689,7 +29689,7 @@ function _tdr_startRec(){
   if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _tdr_recStream = stream; // ref pour stop tracks à l'arrêt (critique mobile)
   var mime=_tsym_getBestMime();
-  try{_tdr_recorder=mime?new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}):new MediaRecorder(stream,{videoBitsPerSecond:3500000,audioBitsPerSecond:128000});}
+  try{_tdr_recorder=mime?new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}):new MediaRecorder(stream,{videoBitsPerSecond:5000000,audioBitsPerSecond:128000});}
   catch(e){try{_tdr_recorder=new MediaRecorder(stream);}catch(e2){_tdr_recError('start failed');return;}}
   _tdr_recChunks=[];_tdr_recSec=0;
   _tdr_recorder.ondataavailable=function(e){if(e.data&&e.data.size>0)_tdr_recChunks.push(e.data);};
@@ -30323,11 +30323,12 @@ function _tdrc_analyzePose(poses){
     if (moved < moveThresh) return;
     var vx = prev ? wx - prev.x : 0;
     var vy = prev ? wy - prev.y : 0;
-    // ★ Calibration ALIGNÉE sur TDR Reaction (radius × 2.0, grace 0ms, premier match gagne)
-    //   → sensibilité terrain : gestes rapides du basketteur captés normalement
-    var hitCandidate = null;
+    // ★ QA : alignement STRICT sur TDR Reaction / AR HIT — plus de hitCandidate
+    //   "premier match gagne" (trop restrictif) : forEach direct comme _tdr_checkHits
+    //   et _opto_doHits. Radius × 2.0, dot > 0, aucun grace.
+    var _tdrcHit = null;
     _tdrc_targets.forEach(function(t){
-      if (hitCandidate) return;
+      if (_tdrcHit) return;
       if (t.hit || t.wrongHit) return;
       if (_tdrc_cmd && _tdrc_cmd.resolved) return;
       var dx = wx - t.x, dy = wy - t.y;
@@ -30335,10 +30336,9 @@ function _tdrc_analyzePose(poses){
       if (dist >= t.r * 2.0) return;
       var dot = (-dx) * vx + (-dy) * vy;
       if (dot <= 0) return;
-      hitCandidate = t;
+      _tdrcHit = t;
     });
-    if (!hitCandidate) return;
-    // Traiter le hit sur la cible gagnante
+    if (!_tdrcHit) return;
     (function(t){
       var nowH = Date.now();
       if (t.isAnswer){
@@ -30410,7 +30410,7 @@ function _tdrc_analyzePose(poses){
         if (_tdrc_cmd) _tdrc_cmd.resolved = true;
         _tdrc_endRound();
       }
-    })(hitCandidate);
+    })(_tdrcHit);
   });
 }
 
@@ -30572,12 +30572,12 @@ function _tdrc_startRec(){
   _tdrc_recorder=null; _tdrc_recChunks=[]; _tdrc_recSec=0; _tdrc_recActive=false;
   var cv = _tdrc_canvas; if (!cv) return;
   var stream;
-  try { stream = cv.captureStream ? cv.captureStream(25) : null; } catch(e){}
+  try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
   if (!stream) return;
   if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _tdrc_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
-  try { _tdrc_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
+  try { _tdrc_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
   catch(e){ try{ _tdrc_recorder = new MediaRecorder(stream); } catch(e2){ return; } }
   _tdrc_recChunks = []; _tdrc_recSec = 0;
   _tdrc_recorder.ondataavailable = function(e){ if(e.data && e.data.size>0) _tdrc_recChunks.push(e.data); };
@@ -31049,28 +31049,25 @@ function _dcrc_drawCmdBanner(ctx, W, H){
   ctx.restore();
 }
 function _dcrc_analyzePose(poses){
-  // ★ DÉTECTION RÉPLIQUÉE 1:1 DE _dcog_analyzeMathZone (DRIBBLE MATH) — squelette commun
-  //   famille "hit cible ronde" : zéro faux positif, zéro divergence vs les 4 autres drills.
-  //   • _tsym_kp_hand (coude→poignet +25%) strict, pas de fallback raw
-  //   • moveThresh = max(8, round(W*0.02))        ← EXACT DRIBBLE MATH
-  //   • grace spawn 500ms (Date.now()-t.born <500 → skip)  ← EXACT DRIBBLE MATH
-  //   • hitbox t.r × 1.2                           ← EXACT DRIBBLE MATH (serré)
-  //   • dot = (-dx)*vx + (-dy)*vy > 0              ← EXACT DRIBBLE MATH
+  // ★ QA : DÉTECTION ALIGNÉE STRICT sur AR HIT / TDR RÉACTION (gold standard)
+  //   • _tsym_kp_hand (coude→poignet +25%) strict
+  //   • moveThresh = max(8, round(W*0.02))
+  //   • hitbox t.r × 2.0            ← PORT AR/TDR (était 1.2, trop serré)
+  //   • dot = (-dx)*vx + (-dy)*vy > 0
+  //   • pas de grace spawn           ← PORT AR/TDR (grace 500ms retirée)
   if (!_dcrc_running || !poses || !poses[0] || !_dcrc_canvas) return;
   _dcrc_lastPoses = poses;
   var cv = _dcrc_canvas, W = cv.width, H = cv.height;
   var sx = W / (_dcrc_video ? _dcrc_video.videoWidth : W);
   var sy = H / (_dcrc_video ? _dcrc_video.videoHeight : H);
-  var moveThresh = Math.max(8, Math.round(W * 0.02));  // ★ EXACT DRIBBLE MATH
+  var moveThresh = Math.max(8, Math.round(W * 0.02));
   var nowMs = Date.now();
   ['left','right'].forEach(function(side){
     var name = side + 'Wrist';
-    // Extrapoler la position de la main (coude→poignet +25%) — même helper que TDR
     var kp = _tsym_kp_hand(poses, side);
     if (!kp) return;
     var wx = W - kp.x * sx;
     var wy = kp.y * sy;
-    // Vélocité : hit uniquement si main en mouvement intentionnel
     var prev = _dcrc_prevWrist[name];
     var moved = prev ? Math.sqrt(Math.pow(wx-prev.x,2)+Math.pow(wy-prev.y,2)) : 0;
     _dcrc_prevWrist[name] = { x: wx, y: wy };
@@ -31080,13 +31077,9 @@ function _dcrc_analyzePose(poses){
     _dcrc_targets.forEach(function(t){
       if (t.hit || t.wrongHit) return;
       if (_dcrc_cmd && _dcrc_cmd.resolved) return;
-      // ★ Grace spawn 500ms (identique DRIBBLE MATH) — la main qui est déjà
-      //   sur une cible au moment du spawn ne déclenche PAS un faux hit
-      if (nowMs - t.born < 500) return;
       var dx = wx - t.x, dy = wy - t.y;
       var dist = Math.sqrt(dx*dx + dy*dy);
-      if (dist >= t.r * 1.2) return;             // ★ EXACT DRIBBLE MATH (serré)
-      // ★ Directional (identique DRIBBLE MATH) : main se dirige VERS la cible
+      if (dist >= t.r * 2.0) return;             // ★ AR HIT / TDR RÉACTION
       var dot = (-dx)*vx + (-dy)*vy;
       if (dot <= 0) return;
       if (t.isAnswer){
@@ -31175,12 +31168,12 @@ function _dcrc_startRec(){
   if (_dcrc_recStream){ try{_dcrc_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _dcrc_recStream=null; }
   _dcrc_recorder=null; _dcrc_recChunks=[]; _dcrc_recSec=0; _dcrc_recActive=false;
   var cv = _dcrc_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(25) : null; } catch(e){}
+  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
   if (!stream) return;
   if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _dcrc_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
-  try { _dcrc_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
+  try { _dcrc_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
   catch(e){ try{ _dcrc_recorder = new MediaRecorder(stream); } catch(e2){ return; } }
   _dcrc_recChunks = []; _dcrc_recSec = 0;
   _dcrc_recorder.ondataavailable = function(e){ if(e.data && e.data.size>0) _dcrc_recChunks.push(e.data); };
@@ -31726,12 +31719,12 @@ function _drsw_startRec(){
   if (_drsw_recStream){ try{_drsw_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _drsw_recStream=null; }
   _drsw_recorder=null; _drsw_recChunks=[]; _drsw_recSec=0; _drsw_recActive=false;
   var cv = _drsw_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(25) : null; } catch(e){}
+  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
   if (!stream) return;
   if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _drsw_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
-  try { _drsw_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
+  try { _drsw_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
   catch(e){ try{ _drsw_recorder = new MediaRecorder(stream); } catch(e2){ return; } }
   _drsw_recChunks = []; _drsw_recSec = 0;
   _drsw_recorder.ondataavailable = function(e){ if(e.data && e.data.size>0) _drsw_recChunks.push(e.data); };
@@ -32363,12 +32356,12 @@ function _dqa_startRec(){
   if (_dqa_recStream){ try{_dqa_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _dqa_recStream=null; }
   _dqa_recorder=null; _dqa_recChunks=[]; _dqa_recSec=0; _dqa_recActive=false;
   var cv = _dqa_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(25) : null; } catch(e){}
+  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
   if (!stream) return;
   if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _dqa_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
-  try { _dqa_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
+  try { _dqa_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
   catch(e){ try{ _dqa_recorder = new MediaRecorder(stream); } catch(e2){ return; } }
   _dqa_recChunks = []; _dqa_recSec = 0;
   _dqa_recorder.ondataavailable = function(e){ if(e.data && e.data.size>0) _dqa_recChunks.push(e.data); };
@@ -33202,12 +33195,12 @@ function _dqt_startRec(){
   if (_dqt_recStream){ try{_dqt_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _dqt_recStream=null; }
   _dqt_recorder=null; _dqt_recChunks=[]; _dqt_recSec=0; _dqt_recActive=false;
   var cv = _dqt_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(25) : null; } catch(e){}
+  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
   if (!stream) return;
   if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _dqt_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
-  try { _dqt_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
+  try { _dqt_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
   catch(e){ try{ _dqt_recorder = new MediaRecorder(stream); } catch(e2){ return; } }
   _dqt_recChunks = []; _dqt_recSec = 0;
   _dqt_recorder.ondataavailable = function(e){ if(e.data && e.data.size>0) _dqt_recChunks.push(e.data); };
@@ -34032,12 +34025,12 @@ function _dlim_startRec(){
   if (_dlim_recStream){ try{_dlim_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _dlim_recStream=null; }
   _dlim_recorder=null; _dlim_recChunks=[]; _dlim_recSec=0; _dlim_recActive=false;
   var cv = _dlim_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(25) : null; } catch(e){}
+  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
   if (!stream) return;
   if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _dlim_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
-  try { _dlim_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
+  try { _dlim_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
   catch(e){ try{ _dlim_recorder = new MediaRecorder(stream); } catch(e2){ return; } }
   _dlim_recChunks = []; _dlim_recSec = 0;
   _dlim_recorder.ondataavailable = function(e){ if(e.data && e.data.size>0) _dlim_recChunks.push(e.data); };
@@ -35559,12 +35552,12 @@ function _opto_startRec(){
   if (_opto_recStream){ try{_opto_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _opto_recStream=null; }
   _opto_recorder=null; _opto_recChunks=[]; _opto_recSec=0; _opto_recActive=false;
   var cv = _opto_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(25) : null; } catch(e){}
+  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
   if (!stream) return;
   if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _opto_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
-  try { _opto_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
+  try { _opto_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
   catch(e){ try{ _opto_recorder = new MediaRecorder(stream); } catch(e2){ return; } }
   _opto_recChunks = []; _opto_recSec = 0;
   _opto_recorder.ondataavailable = function(e){ if(e.data && e.data.size>0) _opto_recChunks.push(e.data); };
@@ -37500,6 +37493,20 @@ function _ar_sticks_layout(W, H){
   var barY = H*0.075;
   var barH = H*0.045;
   var floorY = H*0.72;
+  // ★ BILATÉRAL : DEUX holders physiques distincts, chacun compact (0.30W), un à
+  //   gauche (0.02W-0.32W) et un à droite (0.68W-0.98W). Identique à l'existant
+  //   en dimensions, juste doublé. Les champs bx/bw principaux pointent sur le
+  //   holder GAUCHE pour compatibilité code non-modifié, les deux sont dans bisymHolders.
+  var bisym = window._ar_bisym;
+  if (bisym){
+    return {
+      bx: W*0.02, bw: W*0.30, barY:barY, barH:barH, floorY:floorY,
+      bisymHolders: [
+        { bx: W*0.02, bw: W*0.30, side:'L' },   // jeu gauche
+        { bx: W*0.68, bw: W*0.30, side:'R' }    // jeu droit
+      ]
+    };
+  }
   return { bx:bx, bw:bw, barY:barY, barH:barH, floorY:floorY };
 }
 // Dimensions uniformes des sticks (indépendantes du nb de cônes)
@@ -37507,19 +37514,17 @@ function _ar_sticks_stickW(){ return (typeof _opto_canvas !== 'undefined' && _op
 function _ar_sticks_stickH(){ return (typeof _opto_canvas !== 'undefined' && _opto_canvas) ? (_opto_canvas.height * 0.20) : 160; }
 function _ar_sticks_stickX(idx, L){
   var stickW = _ar_sticks_stickW();
-  // ★ BILATÉRAL : stick.side détermine le groupe (gauche OU droite de la barre).
-  //   Chaque groupe = JEU COMPLET de _AR_STICK_COUNT sticks (même densité que mono)
-  //   occupant sa moitié d'écran avec espacement uniforme.
-  //   Indices : sticks L = [0.._AR_STICK_COUNT-1], sticks R = [_AR_STICK_COUNT..2*_AR_STICK_COUNT-1]
-  var bisym = window._ar_bisym;
-  if (bisym && _ar_sticks[idx] && _ar_sticks[idx].side){
-    var halfW = L.bw / 2;
-    var totalWside = _AR_STICK_COUNT * stickW;
-    var gapSide = (halfW - totalWside) / (_AR_STICK_COUNT + 1);
+  // ★ BILATÉRAL : 2 holders physiquement distincts (G et D), chacun 0.30W compact.
+  //   Chaque holder reçoit son jeu de _AR_STICK_COUNT sticks avec la MÊME densité
+  //   que le layout mono d'origine. Les sticks L ont idx [0.._AR_STICK_COUNT-1]
+  //   dans le holder gauche ; les R ont idx [_AR_STICK_COUNT..2N-1] dans holder droit.
+  if (L.bisymHolders && _ar_sticks[idx] && _ar_sticks[idx].side){
     var side = _ar_sticks[idx].side;
+    var holder = (side === 'L') ? L.bisymHolders[0] : L.bisymHolders[1];
     var localIdx = (side === 'L') ? idx : (idx - _AR_STICK_COUNT);
-    var sideBaseX = (side === 'L') ? L.bx : (L.bx + halfW);
-    return sideBaseX + gapSide + localIdx*(stickW + gapSide) + stickW/2;
+    var totalWh = _AR_STICK_COUNT * stickW;
+    var gaph = (holder.bw - totalWh) / (_AR_STICK_COUNT + 1);
+    return holder.bx + gaph + localIdx*(stickW + gaph) + stickW/2;
   }
   // Mode classique : 6 sticks régulièrement répartis dans bw. stickW fixe (0.03W).
   var totalW = _AR_STICK_COUNT * stickW;
@@ -37709,18 +37714,18 @@ function _ar_sticks_tick(poses, W, H, now){
     var bb = _ar_sticks_bbox(i, s, W, H);   // bbox source unique (= dessin)
     // EDGE GRAVITY : sticks d'extrémité (idx 0 à gauche du holder, idx 5 à droite)
     //   → hitbox étendue jusqu'au bord du HOLDER pour être atteignables bras tendu.
-    //   ★ BILATÉRAL : chaque jeu (L et R) a ses propres extrémités dans sa demi-barre.
+    //   ★ BILATÉRAL : chaque holder (G et D) a ses propres extrémités, hitbox étendue
+    //     jusqu'au bord de son holder respectif.
     var leftX  = bb.x - tolX;
     var rightX = bb.x + bb.w + tolX;
-    var _bisym = window._ar_bisym;
-    if (_bisym && s.side){
-      var _halfW = L.bw / 2;
+    if (L.bisymHolders && s.side){
+      var holder = (s.side === 'L') ? L.bisymHolders[0] : L.bisymHolders[1];
       if (s.side === 'L'){
-        if (i === 0)                       leftX  = L.bx;                   // bord gauche écran
-        if (i === _AR_STICK_COUNT - 1)     rightX = L.bx + _halfW;          // milieu
+        if (i === 0)                       leftX  = holder.bx;
+        if (i === _AR_STICK_COUNT - 1)     rightX = holder.bx + holder.bw;
       } else {
-        if (i === _AR_STICK_COUNT)         leftX  = L.bx + _halfW;          // milieu
-        if (i === 2*_AR_STICK_COUNT - 1)   rightX = L.bx + L.bw;            // bord droit écran
+        if (i === _AR_STICK_COUNT)         leftX  = holder.bx;
+        if (i === 2*_AR_STICK_COUNT - 1)   rightX = holder.bx + holder.bw;
       }
     } else {
       if (i === 0) leftX  = L.bx;             // bord gauche du holder
@@ -37804,18 +37809,23 @@ function _ar_sticks_draw(ctx, W, H){
     fallGlow:'rgba(76,201,240,0.95)', caughtGlow:'rgba(245,197,24,0.9)'
   };
   ctx.save();
-  // ─ Barre support jaune (skin classic) ─
+  // ─ Barre(s) support jaune (skin classic) ─ : 2 barres en mode bisym, 1 sinon
   ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 8;
   ctx.fillStyle = SK.bar;
   var rr = L.barH * 0.33;
-  _opto_roundRect(ctx, L.bx, L.barY, L.bw, L.barH, rr); ctx.fill();
+  var _bars = L.bisymHolders ? L.bisymHolders : [{ bx:L.bx, bw:L.bw }];
+  for (var _bi=0; _bi<_bars.length; _bi++){
+    _opto_roundRect(ctx, _bars[_bi].bx, L.barY, _bars[_bi].bw, L.barH, rr); ctx.fill();
+  }
   ctx.shadowBlur = 0;
-  // 3 petits trous noirs (détail d'objet physique)
+  // 3 petits trous noirs par barre (détail d'objet physique)
   ctx.fillStyle = SK.hole;
   var hR = L.barH * 0.15;
-  for (var hi=-1; hi<=1; hi++){
-    ctx.beginPath();
-    ctx.arc(L.bx + L.bw/2 + hi*L.bw*0.06, L.barY + L.barH/2, hR, 0, Math.PI*2); ctx.fill();
+  for (var _bj=0; _bj<_bars.length; _bj++){
+    for (var hi=-1; hi<=1; hi++){
+      ctx.beginPath();
+      ctx.arc(_bars[_bj].bx + _bars[_bj].bw/2 + hi*_bars[_bj].bw*0.06, L.barY + L.barH/2, hR, 0, Math.PI*2); ctx.fill();
+    }
   }
   // ─ Les 6 sticks — dimensions & positions issues de _ar_sticks_bbox (source unique) ─
   var stickW = _ar_sticks_stickW();
@@ -39128,27 +39138,94 @@ window._sensei_recFlushStart = function(canvas, recorder, timeslice, onStarted, 
     }
   } catch(e) {}
   // ★ (2) DOUBLE rAF + délai 450 ms (au lieu de 320) pour laisser le mux
-  //       WebM header s'écrire proprement. Avec retry 1x si premier essai throw.
+  //       WebM header s'écrire proprement. Avec retry transparent si throw OU
+  //       si recorder.state reste 'inactive' au bout de 500 ms (WATCHDOG).
   var _tsSlice = timeslice || 1000;
+  var _MAX_ATTEMPTS = 3;   // 1 nominal + 2 retries transparents
   var _tryStart = function(attempt){
     requestAnimationFrame(function(){
       requestAnimationFrame(function(){
         setTimeout(function(){
+          var _started = false;
           try {
             // Audio context : dernier filet de sécurité juste avant start
             var _ac2 = (typeof _td_getAudioCtx === 'function') ? _td_getAudioCtx() : null;
             if (_ac2 && _ac2.state === 'suspended' && typeof _ac2.resume === 'function') _ac2.resume();
             recorder.start(_tsSlice);
-            if (onStarted) onStarted();
+            _started = true;
           } catch(e){
-            if (attempt < 1) { _tryStart(attempt + 1); }   // 1 seul retry
-            else if (onFail) onFail();
+            if (attempt < _MAX_ATTEMPTS - 1) { _tryStart(attempt + 1); return; }
+            if (onFail) onFail();
+            return;
           }
+          // ★ WATCHDOG : vérifie 500 ms après start() que l'état est bien 'recording'.
+          //   Sur certains devices, start() ne throw pas MAIS le recorder reste
+          //   silencieusement 'inactive' → sans ce check, user obtient un REC vide.
+          //   Si pas 'recording' → retry transparent complet (nouveau cycle).
+          setTimeout(function(){
+            try {
+              if (recorder.state === 'recording'){
+                if (onStarted) onStarted();
+              } else {
+                // Tenter stop() pour nettoyer avant retry (safe si déjà inactive)
+                try { if (recorder.state !== 'inactive') recorder.stop(); } catch(e){}
+                if (attempt < _MAX_ATTEMPTS - 1) { _tryStart(attempt + 1); }
+                else if (onFail) onFail();
+              }
+            } catch(e){
+              if (attempt < _MAX_ATTEMPTS - 1) { _tryStart(attempt + 1); }
+              else if (onFail) onFail();
+            }
+          }, 500);
         }, attempt === 0 ? 450 : 400);
       });
     });
   };
   _tryStart(0);
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PRE-WARM MediaRecorder — 1 fois par session, au 1er user gesture OU au
+// démarrage caméra. Fait tourner la pipeline captureStream + encoder audio
+// silencieusement (~200 ms) pour que le PREMIER vrai REC soit déjà "chaud".
+// Appelable depuis n'importe quel drill camera (tous les toggleRec peuvent
+// l'invoquer). Guard : _sensei_recWarmedUp empêche le double appel.
+// ═══════════════════════════════════════════════════════════════════════════
+window._sensei_recWarmedUp = false;
+window._sensei_recPreWarm = function(canvas){
+  if (window._sensei_recWarmedUp) return;
+  if (typeof MediaRecorder === 'undefined') return;
+  if (!canvas || typeof canvas.captureStream !== 'function') return;
+  try {
+    // Réveil audio si possible (user gesture propagé jusqu'ici)
+    try {
+      var _ac = (typeof _td_getAudioCtx === 'function') ? _td_getAudioCtx() : null;
+      if (_ac && _ac.state === 'suspended' && typeof _ac.resume === 'function') _ac.resume();
+    } catch(e){}
+    // Flush frame noire pour amorcer le pipeline
+    try {
+      var _cx = canvas.getContext('2d');
+      if (_cx){ _cx.save(); _cx.globalAlpha = 0.01; _cx.fillStyle = '#000';
+                _cx.fillRect(0,0,canvas.width,canvas.height); _cx.restore(); }
+    } catch(e){}
+    var stream = canvas.captureStream(30);
+    if (!stream) return;
+    var mime = (typeof _sensei_pickRecMime === 'function') ? _sensei_pickRecMime() : '';
+    var r;
+    try { r = mime ? new MediaRecorder(stream, { mimeType:mime }) : new MediaRecorder(stream); }
+    catch(e){ try { r = new MediaRecorder(stream); } catch(e2){ return; } }
+    // Démarre puis stoppe immédiatement — toute la chaîne s'initialise
+    try { r.start(100); } catch(e){ return; }
+    setTimeout(function(){
+      try { if (r.state !== 'inactive') r.stop(); } catch(e){}
+      try {
+        // Coupe les tracks du stream warmup pour libérer les ressources
+        var tracks = stream.getTracks();
+        for (var ti=0; ti<tracks.length; ti++) tracks[ti].stop();
+      } catch(e){}
+      window._sensei_recWarmedUp = true;
+    }, 200);
+  } catch(e){}
 };
 
 function _tsym_toggleRec() {
@@ -39190,8 +39267,8 @@ function _tsym_startRec() {
   // Capturer le canvas (vidéo + squelette fusionnés)
   var stream = null;
   try {
-    stream = cv.captureStream ? cv.captureStream(25) :
-             cv.mozCaptureStream ? cv.mozCaptureStream(25) : null;
+    stream = cv.captureStream ? cv.captureStream(30) :
+             cv.mozCaptureStream ? cv.mozCaptureStream(30) : null;
   } catch(e) { stream = null; }
   if (!stream || !stream.getTracks || stream.getTracks().length === 0) {
     _tsym_recError(_t(
@@ -39205,10 +39282,10 @@ function _tsym_startRec() {
   var mimeType = _tsym_getBestMime();
   try {
     _tsym_recorder = mimeType
-      ? new MediaRecorder(stream, {mimeType: mimeType, videoBitsPerSecond: 3500000, audioBitsPerSecond: 128000})
-      : new MediaRecorder(stream, {videoBitsPerSecond: 3500000, audioBitsPerSecond: 128000});
+      ? new MediaRecorder(stream, {mimeType: mimeType, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000})
+      : new MediaRecorder(stream, {videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000});
   } catch(e) {
-    try { _tsym_recorder = new MediaRecorder(stream, {videoBitsPerSecond: 3500000, audioBitsPerSecond: 128000}); }
+    try { _tsym_recorder = new MediaRecorder(stream, {videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000}); }
     catch(e2) {
       _tsym_recError(_t(
         'Impossible de démarrer l\'enregistrement',
@@ -46725,7 +46802,7 @@ function _dcog_startRec() {
   _dcog_recorder = null; _dcog_recChunks = []; _dcog_recSec = 0; _dcog_recActive = false; _dcog_recPending = false;
   var cv = document.getElementById('sensei-cam-canvas') || document.getElementById('dcog_canvas'); if (!cv) return;
   var stream = null;
-  try { stream = cv.captureStream ? cv.captureStream(25) : cv.mozCaptureStream ? cv.mozCaptureStream(25) : null; } catch(e) {}
+  try { stream = cv.captureStream ? cv.captureStream(30) : cv.mozCaptureStream ? cv.mozCaptureStream(30) : null; } catch(e) {}
   if (!stream || !stream.getTracks || stream.getTracks().length === 0) {
     _dcog_recError(_t('Capture impossible — relance la caméra','Capture failed — restart camera')); return;
   }
@@ -46733,7 +46810,7 @@ function _dcog_startRec() {
   if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _dcog_recStream = stream; // ref pour pouvoir stopper les tracks à l'arrêt
   var mime = _tsym_getBestMime();
-  try { _dcog_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}) : new MediaRecorder(stream,{videoBitsPerSecond:3500000,audioBitsPerSecond:128000}); }
+  try { _dcog_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream,{videoBitsPerSecond:5000000,audioBitsPerSecond:128000}); }
   catch(e) { try { _dcog_recorder = new MediaRecorder(stream); } catch(e2) { _dcog_recError('start failed'); return; } }
   _dcog_recChunks = []; _dcog_recSec = 0;
   _dcog_recorder.ondataavailable = function(e) { if(e.data && e.data.size>0) _dcog_recChunks.push(e.data); };
@@ -47361,6 +47438,21 @@ function senseiCamShow(mod,stream){
   _scam.video.muted=true;
   _scam.video.onloadedmetadata=function(){
     _scam.video.play();
+    // ★ PRE-WARM MediaRecorder (Option C) : chauffe la pipeline pendant que
+    //   l'utilisateur se positionne. Au 1er REC, la chaîne est déjà prête
+    //   → démarrage garanti au 1er clic. Guard interne _sensei_recWarmedUp.
+    setTimeout(function(){
+      try {
+        if (typeof window._sensei_recPreWarm !== 'function') return;
+        // Récupère le canvas du drill actif (ordre de priorité par cas d'usage)
+        var _cvs = window._opto_canvas || window._tdr_canvas || window._tdrc_canvas
+                 || window._dcrc_canvas || window._drsw_canvas || window._dqa_canvas
+                 || window._dqt_canvas || window._dlim_canvas || window._tsym_canvas
+                 || document.getElementById('sensei-cam-canvas')
+                 || document.querySelector('canvas');
+        if (_cvs) window._sensei_recPreWarm(_cvs);
+      } catch(e){}
+    }, 1200);
     // ── Forçage paysage natif : si iOS est verrouillé portrait, on rotate l'overlay
     //    EXCEPTION LIMBO L1/L3 : respecte le portrait naturel (phone vertical)
     var iw = window.innerWidth, ih = window.innerHeight;
@@ -65511,8 +65603,8 @@ body.si-banner-on { padding-top: 52px; }
     _ss_recorder = null; _ss_recChunks = []; _ss_recSec = 0; _ss_recActive = false;
     var stream = null;
     try {
-      stream = _ss_canvas.captureStream ? _ss_canvas.captureStream(25) :
-               _ss_canvas.mozCaptureStream ? _ss_canvas.mozCaptureStream(25) : null;
+      stream = _ss_canvas.captureStream ? _ss_canvas.captureStream(30) :
+               _ss_canvas.mozCaptureStream ? _ss_canvas.mozCaptureStream(30) : null;
     } catch(e) { stream = null; }
     if (!stream || !stream.getTracks || stream.getTracks().length === 0) {
       alert((window._lang === 'en') ? 'Capture failed — restart camera' : 'Capture impossible — relance la caméra');
@@ -65522,8 +65614,8 @@ body.si-banner-on { padding-top: 52px; }
     var mime = _ss_getBestMime();
     try {
       _ss_recorder = mime
-        ? new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 3500000})
-        : new MediaRecorder(stream, {videoBitsPerSecond: 3500000});
+        ? new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000})
+        : new MediaRecorder(stream, {videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000});
     } catch(e) {
       try { _ss_recorder = new MediaRecorder(stream); }
       catch(e2) {
@@ -66532,8 +66624,8 @@ body.si-banner-on { padding-top: 52px; }
     _bt_recorder = null; _bt_recChunks = []; _bt_recSec = 0; _bt_recActive = false;
     var stream = null;
     try {
-      stream = _bt_canvas.captureStream ? _bt_canvas.captureStream(25) :
-               _bt_canvas.mozCaptureStream ? _bt_canvas.mozCaptureStream(25) : null;
+      stream = _bt_canvas.captureStream ? _bt_canvas.captureStream(30) :
+               _bt_canvas.mozCaptureStream ? _bt_canvas.mozCaptureStream(30) : null;
     } catch(e) { stream = null; }
     if (!stream || !stream.getTracks || stream.getTracks().length === 0) {
       alert((window._lang === 'en') ? 'Capture failed — restart camera' : 'Capture impossible — relance la caméra');
@@ -66543,8 +66635,8 @@ body.si-banner-on { padding-top: 52px; }
     var mime = _bt_getBestMime();
     try {
       _bt_recorder = mime
-        ? new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 3500000})
-        : new MediaRecorder(stream, {videoBitsPerSecond: 3500000});
+        ? new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000})
+        : new MediaRecorder(stream, {videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000});
     } catch(e) {
       try { _bt_recorder = new MediaRecorder(stream); }
       catch(e2) { alert('Unable to start recording.'); return false; }
@@ -67263,8 +67355,8 @@ body.si-banner-on { padding-top: 52px; }
       for (var i=0;i<mimes.length;i++) { if (MediaRecorder.isTypeSupported(mimes[i])) { mime = mimes[i]; break; } }
       try {
         recorder = mime
-          ? new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 3500000})
-          : new MediaRecorder(stream, {videoBitsPerSecond: 3500000});
+          ? new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000})
+          : new MediaRecorder(stream, {videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000});
       } catch(e) { cleanup(); onDone(null); return; }
       recorder.ondataavailable = function(e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
       recorder.onstop = function() {
