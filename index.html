@@ -34837,19 +34837,21 @@ function _opto_drawHUD(W, H){
     var bw = Math.min(W*0.60, ctx.measureText(txt).width + pad*2);
     var bx = (W - bw) / 2, by = H*0.025;
     var rr = bh*0.5;
-    ctx.fillStyle = 'rgba(8,11,18,0.35)';
+    // ★ Spec DCOG uniforme "tout blanc" — couvre TOUS les opto (headup, iso,
+    //   periph, vanish, mot, sp, sac, play, qe, bead, colormove, gonogo, etc.)
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
     _opto_roundRect(ctx, bx, by, bw, bh, rr); ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(100,180,255,0.70)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#ffffff';
     _opto_roundRect(ctx, bx, by, bw, bh, rr); ctx.stroke();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (ctx.measureText(txt).width > bw - pad){
       annFs = Math.max(16, Math.round(annFs * (bw - pad) / ctx.measureText(txt).width));
       ctx.font = 'bold '+annFs+'px "Bebas Neue",sans-serif';
     }
-    ctx.lineWidth = Math.max(2, annFs*0.08); ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.lineWidth = Math.max(3, annFs*0.09); ctx.strokeStyle = 'rgba(0,0,0,0.85)';
     ctx.strokeText(txt, bx + bw/2, by + bh*0.5);
-    ctx.fillStyle = '#64b4ff';
+    ctx.fillStyle = '#ffffff';
     ctx.fillText(txt, bx + bw/2, by + bh*0.5);
   }
   // ── (2) Barre HUD : score + chrono SYMÉTRIQUES centrés autour de W/2
