@@ -31323,8 +31323,9 @@ function _dcrc_drawCmdBanner(ctx, W, H){
   //    Petit zoom à l'arrivée (300ms) puis stable, alpha fixe à 1.0
   var zoomT = Math.min(1, elapsed / 300);
   var flashScale = 1 + (1 - zoomT) * 0.08;
-  var bannerW = Math.min(W * 0.55, H * 0.95);
-  var bannerH = H * 0.19;
+  // ★ DCOG spec taille — compact pour laisser respirer le terrain de jeu
+  var bannerW = Math.min(W * 0.40, H * 0.80);
+  var bannerH = H * 0.14;
   var bannerX = W/2 - bannerW/2;
   var bannerY = H * 0.03;
   ctx.save();
@@ -31847,9 +31848,8 @@ function _drsw_drawRuleBanner(ctx, W, H){
   else if (_drsw_ruleActive === 'IMPAIR')  txt = en ? 'ODD ?' : 'IMPAIR ?';
   else if (_drsw_ruleActive === 'VOYELLE') txt = en ? 'VOWEL ?' : 'VOYELLE ?';
   else                                     txt = en ? 'CONSONANT ?' : 'CONSONNE ?';
-  // ★ Bandeau W×0.56 (plus large) et hauteur 0.14H (plus haut) à y=0.26 → bbox [0.26-0.40]
-  //   Texte bh×0.78 ≈ 0.11H → MÊME TAILLE que stimulus 0.18H était avant (parité visuelle)
-  var bw = W*0.56, bh = H*0.14;
+  // ★ DCOG spec taille — bandeau compact W*0.40 (vs 0.56) pour laisser respirer le terrain
+  var bw = W*0.40, bh = H*0.12;
   var bx = W/2 - bw/2, by = H*0.26;
   ctx.save();
   // ★ Option A — fond léger 15%, bordure fine 1.5 px, pas de glow
@@ -33318,8 +33318,8 @@ function _dqt_drawHint(ctx, W, H, d){
   if (!d || !d.hint) return;
   var txt = d.hint();
   if (!txt) return;
-  // ★ Bandeau consigne harmonisé RULE SWITCH (0.56W × 0.14H × font 0.78×bh)
-  var bw = W*0.56, bh = H*0.14;
+  // ★ DCOG spec taille — bandeau compact W*0.40 × 0.12H (vs 0.56×0.14)
+  var bw = W*0.40, bh = H*0.12;
   var bx = W/2 - bw/2, by = H*0.07;
   ctx.save();
   // ★ Option A — fond léger 15%, bordure fine 1.5 px, pas de glow
@@ -34158,10 +34158,9 @@ function _dlim_drawHint(ctx, W, H){
     descending: en?'Hold as the bar descends':'Barre descend · tiens'
   };
   var isPortrait = H > W;
-  // Portrait : bandeau quasi plein-largeur bas sous REC/STOP, hauteur réduite
-  // Paysage : standard RULE SWITCH 0.56W × 0.14H
-  var bw = isPortrait ? W*0.92 : W*0.56;
-  var bh = isPortrait ? H*0.085 : H*0.14;
+  // ★ DCOG spec taille — paysage W*0.40 (vs 0.56), portrait inchangé (pas de holder en portrait)
+  var bw = isPortrait ? W*0.92 : W*0.40;
+  var bh = isPortrait ? H*0.085 : H*0.12;
   var by = isPortrait ? H*0.095 : H*0.07;    // descend sous les boutons REC/STOP en portrait
   var bx = W/2 - bw/2;
   ctx.save();
@@ -37821,15 +37820,16 @@ function _ar_cog_draw(W, H, now){
   if (window._ar_bisym){
     // Bisym : couloir central 36%W → banner 34%W max
     rbw = Math.min(W*0.34, 350);
-    rbh = Math.max(H*0.080, 56);
+    rbh = Math.max(H*0.075, 52);
   } else if (_ar_cfg.sticks){
-    // Avec sticks (holder 30%W sur un côté) : banner réduit pour ne pas écraser le holder
-    rbw = Math.min(W*0.56, 400);
-    rbh = Math.max(H*0.080, 60);
+    // Avec sticks (holder 30%W sur un côté) : banner STRICT 34%W pour zéro overlap
+    //   (holder à 2-32% ou 68-98% → safe zone pour banner centré = 32-68%W)
+    rbw = Math.min(W*0.34, 350);
+    rbh = Math.max(H*0.075, 52);
   } else {
-    // Sans sticks ni bisym : banner standard pleine largeur dispo
-    rbw = Math.min(W*0.72, 480);
-    rbh = Math.max(H*0.095, 68);
+    // Sans sticks ni bisym : banner plus compact (auto-shrink gère consignes longues)
+    rbw = Math.min(W*0.50, 380);
+    rbh = Math.max(H*0.080, 56);
   }
   var rbx = (W - rbw) / 2;
   var rby = H*0.025;
@@ -42372,8 +42372,9 @@ function _opto_drawGeo(W, H){
   //   Libère la largeur pour que la cible puisse spawn à gauche OU à droite.
   var active = (_opto_geo_phase === 'ask' && _opto_geo_target);
   var tagColor = (_opto_geo_kind === '2d') ? '#b59ff0' : '#f5c518';
-  var rbw = Math.min(W*0.72, 480);
-  var rbh = Math.max(H*0.095, 68);
+  // ★ DCOG spec taille — bandeau compact
+  var rbw = Math.min(W*0.50, 380);
+  var rbh = Math.max(H*0.080, 56);
   var rbx = (W - rbw) / 2;
   var rby = H*0.025;
   var rrr = Math.min(rbh*0.35, 22);
