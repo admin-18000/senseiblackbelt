@@ -37819,9 +37819,15 @@ function _ar_cog_draw(W, H, now){
   //   Sinon : taille normale (W*0.72, max 480px) pour drills non-bisym.
   var rbw, rbh;
   if (window._ar_bisym){
+    // Bisym : couloir central 36%W → banner 34%W max
     rbw = Math.min(W*0.34, 350);
     rbh = Math.max(H*0.080, 56);
+  } else if (_ar_cfg.sticks){
+    // Avec sticks (holder 30%W sur un côté) : banner réduit pour ne pas écraser le holder
+    rbw = Math.min(W*0.56, 400);
+    rbh = Math.max(H*0.080, 60);
   } else {
+    // Sans sticks ni bisym : banner standard pleine largeur dispo
     rbw = Math.min(W*0.72, 480);
     rbh = Math.max(H*0.095, 68);
   }
@@ -37831,10 +37837,11 @@ function _ar_cog_draw(W, H, now){
   var active = (_ar_cog_phase === 'ask' && _ar_cog_prompt);
   var tagColor = '#64b4ff';
   ctx.save();
-  ctx.fillStyle = 'rgba(8,11,18,0.38)';
+  // ★ Option A uniforme DCOG — fond léger 15%, bordure fine 1.5 px
+  ctx.fillStyle = 'rgba(8,11,18,0.15)';
   _opto_roundRect(ctx, rbx, rby, rbw, rbh, rrr); ctx.fill();
   ctx.strokeStyle = active ? tagColor : 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = active ? 4 : 3;
+  ctx.lineWidth = 1.5;
   _opto_roundRect(ctx, rbx, rby, rbw, rbh, rrr); ctx.stroke();
   if (active){
     var label = _ar_cog_prompt;
@@ -37842,7 +37849,8 @@ function _ar_cog_draw(W, H, now){
     ctx.font = 'bold '+fs+'px "Bebas Neue",sans-serif';
     while (fs > 18 && ctx.measureText(label).width > rbw*0.80){ fs--; ctx.font = 'bold '+fs+'px "Bebas Neue",sans-serif'; }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = Math.max(3, fs*0.08); ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    // Stroke noir épais pour lisibilité sans fond opaque
+    ctx.lineWidth = Math.max(4, fs*0.10); ctx.strokeStyle = 'rgba(0,0,0,0.90)';
     ctx.strokeText(label, rbx + rbw/2, rby + rbh/2);
     ctx.fillStyle = tagColor; ctx.fillText(label, rbx + rbw/2, rby + rbh/2);
     // Barre temps restant
@@ -38523,10 +38531,10 @@ function _ar_cc_draw(W, H, now){
     // Pop subtil sur le rectangle au moment de l'apparition
     var cx0 = rbx + rbw/2, cy0 = rby + rbh/2;
     ctx.translate(cx0, cy0); ctx.scale(pop, pop); ctx.translate(-cx0, -cy0);
-    // Fond transparent + bordure couleur de la consigne
-    ctx.fillStyle = 'rgba(8,11,18,0.38)';
+    // ★ Option A uniforme DCOG — fond léger 15%, bordure fine 1.5 px
+    ctx.fillStyle = 'rgba(8,11,18,0.15)';
     _opto_roundRect(ctx, rbx, rby, rbw, rbh, rrr); ctx.fill();
-    ctx.strokeStyle = c2.hex; ctx.lineWidth = 4;
+    ctx.strokeStyle = c2.hex; ctx.lineWidth = 1.5;
     _opto_roundRect(ctx, rbx, rby, rbw, rbh, rrr); ctx.stroke();
     // Nom couleur en grand, centré
     var label = en ? c2.en : c2.fr;
@@ -38534,7 +38542,8 @@ function _ar_cc_draw(W, H, now){
     ctx.font = 'bold '+fs+'px "Bebas Neue",sans-serif';
     while (fs > 18 && ctx.measureText(label).width > rbw*0.80){ fs--; ctx.font = 'bold '+fs+'px "Bebas Neue",sans-serif'; }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = Math.max(3, fs*0.08); ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    // Stroke noir épais pour lisibilité sans fond opaque
+    ctx.lineWidth = Math.max(4, fs*0.10); ctx.strokeStyle = 'rgba(0,0,0,0.90)';
     ctx.strokeText(label, rbx + rbw/2, rby + rbh/2);
     ctx.fillStyle = c2.hex;
     ctx.fillText(label, rbx + rbw/2, rby + rbh/2);
@@ -38546,15 +38555,16 @@ function _ar_cc_draw(W, H, now){
   } else {
     var wait = en ? 'GET READY' : 'PRÊT…';
     ctx.save();
-    ctx.fillStyle = 'rgba(8,11,18,0.28)';
+    // ★ Option A uniforme DCOG — fond léger 15%, bordure fine 1.5 px
+    ctx.fillStyle = 'rgba(8,11,18,0.15)';
     _opto_roundRect(ctx, rbx, rby, rbw, rbh, rrr); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5;
     _opto_roundRect(ctx, rbx, rby, rbw, rbh, rrr); ctx.stroke();
     var fsW = Math.round(rbh*0.42);
     ctx.font = 'bold '+fsW+'px "Bebas Neue",sans-serif';
     while (fsW > 14 && ctx.measureText(wait).width > rbw*0.78){ fsW--; ctx.font = 'bold '+fsW+'px "Bebas Neue",sans-serif'; }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = Math.max(2, fsW*0.08); ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+    ctx.lineWidth = Math.max(3, fsW*0.09); ctx.strokeStyle = 'rgba(0,0,0,0.85)';
     ctx.strokeText(wait, rbx + rbw/2, rby + rbh/2);
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.fillText(wait, rbx + rbw/2, rby + rbh/2);
