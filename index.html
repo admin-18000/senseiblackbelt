@@ -37508,16 +37508,16 @@ function _ar_sticks_stickH(){ return (typeof _opto_canvas !== 'undefined' && _op
 function _ar_sticks_stickX(idx, L){
   var stickW = _ar_sticks_stickW();
   // ★ BILATÉRAL : stick.side détermine le groupe (gauche OU droite de la barre).
-  //   Chaque groupe (halfN sticks) occupe sa moitié de la barre avec espacement uniforme.
+  //   Chaque groupe = JEU COMPLET de _AR_STICK_COUNT sticks (même densité que mono)
+  //   occupant sa moitié d'écran avec espacement uniforme.
+  //   Indices : sticks L = [0.._AR_STICK_COUNT-1], sticks R = [_AR_STICK_COUNT..2*_AR_STICK_COUNT-1]
   var bisym = window._ar_bisym;
   if (bisym && _ar_sticks[idx] && _ar_sticks[idx].side){
-    var halfN = Math.floor(_AR_STICK_COUNT / 2);
     var halfW = L.bw / 2;
-    var totalWside = halfN * stickW;
-    var gapSide = (halfW - totalWside) / (halfN + 1);
+    var totalWside = _AR_STICK_COUNT * stickW;
+    var gapSide = (halfW - totalWside) / (_AR_STICK_COUNT + 1);
     var side = _ar_sticks[idx].side;
-    // Position dans la demi-barre : L sticks ont idx 0..halfN-1, R sticks ont idx halfN..N-1
-    var localIdx = (side === 'L') ? idx : (idx - halfN);
+    var localIdx = (side === 'L') ? idx : (idx - _AR_STICK_COUNT);
     var sideBaseX = (side === 'L') ? L.bx : (L.bx + halfW);
     return sideBaseX + gapSide + localIdx*(stickW + gapSide) + stickW/2;
   }
@@ -37554,10 +37554,10 @@ function _ar_sticks_refill(){
   // ★ MODE COULEURS : assigne 1 couleur par stick (port RCS startRun ligne 45104-45127)
   var colorAssign = (window._ar_scoringMode !== 'classic' && typeof _dcog_rcs_pickColorsForRun === 'function')
                     ? _dcog_rcs_pickColorsForRun() : null;
-  // ★ BILATÉRAL : lookup couleurs G/D dans _RCS_PALETTE (source unique).
-  //   Chaque stick reçoit side='L' ou 'R' et la couleur du côté correspondant.
-  //   Répartition 50/50 : _AR_STICK_COUNT/2 L + _AR_STICK_COUNT/2 R. Position L côté gauche
-  //   de la barre, R côté droit (calculé dans _ar_sticks_stickX).
+  // ★ BILATÉRAL : DEUX JEUX COMPLETS côte à côte. Chaque côté = _AR_STICK_COUNT sticks
+  //   complets (même densité que le layout mono existant), total 2×_AR_STICK_COUNT.
+  //   Les sticks L occupent les indices [0..N-1], les R occupent [N..2N-1].
+  //   Lookup couleurs G/D depuis _RCS_PALETTE (source unique).
   var leftCol = null, rightCol = null;
   if (bisym && typeof _RCS_PALETTE !== 'undefined'){
     for (var pi=0;pi<_RCS_PALETTE.length;pi++){
@@ -37565,12 +37565,12 @@ function _ar_sticks_refill(){
       if (_RCS_PALETTE[pi].key === bisym.rightKey) rightCol = _RCS_PALETTE[pi];
     }
   }
-  var halfN = Math.floor(_AR_STICK_COUNT / 2);
-  for (var i=0;i<_AR_STICK_COUNT;i++){
+  var totalN = bisym ? (2 * _AR_STICK_COUNT) : _AR_STICK_COUNT;
+  for (var i=0;i<totalN;i++){
     var stick = { idx:i, state:'hanging', dropStartTs:0, catchTs:0 };
     if (bisym){
-      // Les halfN premiers → côté L, les autres → côté R (ordre physique sur la barre).
-      var side = (i < halfN) ? 'L' : 'R';
+      // Premier jeu COMPLET à gauche (0..N-1), second jeu COMPLET à droite (N..2N-1)
+      var side = (i < _AR_STICK_COUNT) ? 'L' : 'R';
       var col  = (side === 'L') ? leftCol : rightCol;
       stick.side = side;
       if (col){
@@ -37593,20 +37593,18 @@ function _ar_sticks_refill(){
   // Ordre de drop : alterné G/D/G/D ou aléatoire selon pattern bilatéral.
   //   Mode classique (non bisym) : shuffle standard comme avant.
   var order = [];
-  for (var k=0;k<_AR_STICK_COUNT;k++) order.push(k);
+  for (var k=0;k<totalN;k++) order.push(k);
   if (bisym && window._ar_bisymPattern === 'alt'){
-    // Alterné strict : L0, R0, L1, R1, L2, R2 (ordre physique mais zipp é G/D)
+    // Alterné strict G/D/G/D : zip des deux listes shufflées
     var leftIdxs  = [], rightIdxs = [];
     for (var ki=0;ki<_ar_sticks.length;ki++){
       if (_ar_sticks[ki].side === 'L') leftIdxs.push(ki);
       else rightIdxs.push(ki);
     }
-    // Shuffle à l'intérieur de chaque côté pour éviter l'ordre spatial trivial
     function _shuf(a){ for (var si=a.length-1; si>0; si--){ var sj = Math.floor(Math.random()*(si+1)); var st=a[si]; a[si]=a[sj]; a[sj]=st; } }
     _shuf(leftIdxs); _shuf(rightIdxs);
     order = [];
     var maxLen = Math.max(leftIdxs.length, rightIdxs.length);
-    // Choisir aléatoirement qui commence (G ou D)
     var startSide = Math.random() < 0.5 ? 'L' : 'R';
     for (var zi=0; zi<maxLen; zi++){
       if (startSide === 'L'){
@@ -37711,12 +37709,23 @@ function _ar_sticks_tick(poses, W, H, now){
     var bb = _ar_sticks_bbox(i, s, W, H);   // bbox source unique (= dessin)
     // EDGE GRAVITY : sticks d'extrémité (idx 0 à gauche du holder, idx 5 à droite)
     //   → hitbox étendue jusqu'au bord du HOLDER pour être atteignables bras tendu.
-    //   (Comme RCS classic qui étend jusqu'au bord de l'écran. Ici on étend jusqu'au
-    //    bord du holder pour ne pas déborder sur la zone cibles ou le couloir dribble.)
+    //   ★ BILATÉRAL : chaque jeu (L et R) a ses propres extrémités dans sa demi-barre.
     var leftX  = bb.x - tolX;
     var rightX = bb.x + bb.w + tolX;
-    if (i === 0) leftX  = L.bx;             // bord gauche du holder
-    if (i === _AR_STICK_COUNT - 1) rightX = L.bx + L.bw;
+    var _bisym = window._ar_bisym;
+    if (_bisym && s.side){
+      var _halfW = L.bw / 2;
+      if (s.side === 'L'){
+        if (i === 0)                       leftX  = L.bx;                   // bord gauche écran
+        if (i === _AR_STICK_COUNT - 1)     rightX = L.bx + _halfW;          // milieu
+      } else {
+        if (i === _AR_STICK_COUNT)         leftX  = L.bx + _halfW;          // milieu
+        if (i === 2*_AR_STICK_COUNT - 1)   rightX = L.bx + L.bw;            // bord droit écran
+      }
+    } else {
+      if (i === 0) leftX  = L.bx;             // bord gauche du holder
+      if (i === _AR_STICK_COUNT - 1) rightX = L.bx + L.bw;
+    }
     for (var h=0; h<hands.length; h++){
       var hd = hands[h];
       if (hd.x >= leftX && hd.x <= rightX &&
