@@ -3182,6 +3182,20 @@ window._dojoBackHome = function(){
           <option value="c0_positions_ns">AR-230 · POSTES BASKET · SANS CÔNE · SANS STICKS</option>
           <option value="c1_positions_ns">AR-231 · POSTES BASKET · 1 CÔNE · SANS STICKS</option>
           <option value="c2_positions_ns">AR-232 · POSTES BASKET · 2 CÔNES · SANS STICKS</option>
+          <option value="nocone_s">AR-233 · STICKS SEULS · SANS CÔNE</option>
+          <option value="nocone_s_xb">AR-234 · STICKS SEULS · SANS CÔNE · CROSS-BODY</option>
+          <option value="bisym_BJ">AR-235 · BILATÉRAL · BLEU G / JAUNE D</option>
+          <option value="bisym_BJ_xb">AR-236 · BILATÉRAL · BLEU G / JAUNE D · CROSS-BODY</option>
+          <option value="bisym_JB">AR-237 · BILATÉRAL · JAUNE G / BLEU D</option>
+          <option value="bisym_JB_xb">AR-238 · BILATÉRAL · JAUNE G / BLEU D · CROSS-BODY</option>
+          <option value="bisym_RV">AR-239 · BILATÉRAL · ROUGE G / VERT D</option>
+          <option value="bisym_RV_xb">AR-240 · BILATÉRAL · ROUGE G / VERT D · CROSS-BODY</option>
+          <option value="bisym_VR">AR-241 · BILATÉRAL · VERT G / ROUGE D</option>
+          <option value="bisym_VR_xb">AR-242 · BILATÉRAL · VERT G / ROUGE D · CROSS-BODY</option>
+          <option value="bisym_OV">AR-243 · BILATÉRAL · ORANGE G / VIOLET D</option>
+          <option value="bisym_OV_xb">AR-244 · BILATÉRAL · ORANGE G / VIOLET D · CROSS-BODY</option>
+          <option value="bisym_VO">AR-245 · BILATÉRAL · VIOLET G / ORANGE D</option>
+          <option value="bisym_VO_xb">AR-246 · BILATÉRAL · VIOLET G / ORANGE D · CROSS-BODY</option>
         </select>
         <div id="ar_drillDesc" style="margin-top:6px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5;padding:0 2px"></div>
       </div>
@@ -3213,6 +3227,20 @@ window._dojoBackHome = function(){
           <option value="avoid">R3 · AVOID RED · évite le rouge (−15)</option>
           <option value="rainbow">R4 · COMBO RAINBOW · 6 couleurs = +100</option>
         </select>
+      </div>
+      <!-- ★ PATTERN BILATÉRAL (AR-235+) : alternance stricte G/D ou aléatoire -->
+      <div id="ar_bisymBlock" style="display:none">
+        <div id="ar_lblBisym" style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:6px">⇄ PATTERN BILATÉRAL</div>
+        <div style="display:flex;gap:6px">
+          <button id="ar_bisymAlt" onclick="_ar_setBisymPattern('alt')" data-bp="alt"
+            style="flex:1;padding:10px 6px;border-radius:7px;border:1px solid rgba(255,122,26,.5);background:rgba(255,122,26,.15);color:#ff7a1a;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .2s">
+            ⇄ <span id="ar_bisymAltLbl">ALTERNÉ</span><br><span style="font-size:9px;opacity:.7">G/D/G/D strict</span>
+          </button>
+          <button id="ar_bisymRand" onclick="_ar_setBisymPattern('rand')" data-bp="rand"
+            style="flex:1;padding:10px 6px;border-radius:7px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .2s">
+            🎲 <span id="ar_bisymRandLbl">ALÉATOIRE</span><br><span style="font-size:9px;opacity:.7">surprise cog</span>
+          </button>
+        </div>
       </div>
       <!-- ★ RISE MODE toggle AR : flux continu (défaut) vs reset dur à 6 sticks -->
       <div>
@@ -35391,8 +35419,13 @@ function _opto_drawOutro(ms){
   // ★ OPTOMOTOR purs : pas de score dans le popup de fin — on affiche le nombre
   //   d'items (hits) comme mesure, pas comme score, ou rien si pas de hits.
   var _OPTO_PURE_END = { headup:1, iso:1, periph:1, vanish:1, vanishShoot:1, mot:1, sp:1, sac:1, play:1, qe:1, bead:1, 'bead-v':1 };
+  // ★ Alignement avec HUD : AR drills SANS cibles OU COLOR MOVE → pas de score "0" en popup non plus.
+  //   Au lieu d'afficher "0 SCORE" quand le scoring n'est pas pertinent, on affiche "FINI/DONE".
+  var _popupHideScore = !!_OPTO_PURE_END[_opto_mode]
+                     || (_opto_mode === 'ar' && typeof _ar_cfg !== 'undefined' && !_ar_cfg.targets && _ar_cfg.mode !== 'color')
+                     || (_opto_mode === 'colormove');
   var pop = 1 + 0.12*Math.max(0, 1 - Math.max(0, ms-200)/450);
-  if (!_OPTO_PURE_END[_opto_mode]){
+  if (!_popupHideScore){
     ctx.save();
     ctx.translate(W/2, H*0.45); ctx.scale(pop, pop);
     ctx.fillStyle = '#f5c518';
@@ -36396,7 +36429,8 @@ function _opto_drawAr(W, H){
   }
   // ── Badge compteur (bas gauche) : répétitions + cibles + état du dribble ──
   var dribbling = (now - _ar_lastRepTs) < _AR_DRIBBLE_WINDOW;
-  var txt = (_ar_cfg.cones > 0) ? ('OVERHAND ' + _ar_reps) : '';
+  // ★ OVERHAND affiché UNIQUEMENT si cônes présents ET au moins 1 rep → évite "OVERHAND 0" parasite
+  var txt = (_ar_cfg.cones > 0 && _ar_reps > 0) ? ('OVERHAND ' + _ar_reps) : '';
   if (_ar_cfg.targets) txt += (txt?'  ·  ':'') + (en ? 'TARGETS ' : 'CIBLES ') + _ar_tHit + '/' + _ar_tTotal;
   if (_ar_cfg.sticks) txt += (txt?'  ·  ':'') + (en ? 'STICKS ' : 'STICKS ') + _ar_sticks_catches;
   var fs = Math.round(H*0.036);
@@ -36466,6 +36500,18 @@ function _ar_desc(){
   }
   // AR-11 / AR-16 / AR-53+ (cog c0 sans sticks) : pas de cône
   if (n === 0){
+    // ★ BILATÉRAL (AR-235+) : sticks répartis G/D, dribble centré, main libre catch des 2 côtés
+    if (_ar_cfg.sticks && window._ar_bisym){
+      return en
+        ? ('Dribble in the centre · catch the falling sticks on the left AND the right with your ' + handSticks + '.')
+        : ('Dribble au centre · attrape les sticks qui tombent à gauche ET à droite avec la ' + handSticks + '.');
+    }
+    // AR-233/234 : sticks seuls, pas de cibles
+    if (_ar_cfg.sticks && !_ar_cfg.targets){
+      return en
+        ? ('Dribble freely · catch the falling sticks with your ' + handSticks + '.')
+        : ('Dribble librement · attrape les sticks avec la ' + handSticks + '.');
+    }
     if (!_ar_cfg.sticks){
       return en
         ? ('Dribble freely · hit the right target with your ' + handCibles + '.')
@@ -36502,7 +36548,24 @@ function _ar_refreshUI(){
     b.style.background = on ? 'rgba(255,122,26,.15)' : 'var(--dark3)';
     b.style.color = on ? '#ff7a1a' : '#7a8299';
   });
+  // ★ BILATÉRAL : montrer le sélecteur PATTERN uniquement si un drill bisym_* est actif
+  var bb = document.getElementById('ar_bisymBlock');
+  if (bb) bb.style.display = (window._ar_bisym) ? '' : 'none';
+  var curPat = window._ar_bisymPattern || 'alt';
+  ['ar_bisymAlt','ar_bisymRand'].forEach(function(id){
+    var el = document.getElementById(id); if (!el) return;
+    var on = el.dataset.bp === curPat;
+    el.style.border = on ? '1px solid rgba(255,122,26,.5)' : '1px solid #1e2535';
+    el.style.background = on ? 'rgba(255,122,26,.15)' : 'var(--dark3)';
+    el.style.color = on ? '#ff7a1a' : '#7a8299';
+  });
 }
+window._ar_setBisymPattern = function(p){
+  if (p !== 'alt' && p !== 'rand') return;
+  window._ar_bisymPattern = p;
+  if (typeof _ar_sticks_reset === 'function') _ar_sticks_reset();
+  _ar_refreshUI();
+};
 window._ar_setDrill = function(v){
   _ar_cfg.subkey = v;   // ★ MAPPING VIDÉO : clé exacte du sous-mode AR
   //  c1t/c2t/c1/c2        : AR1-AR4  (overhand, pas de sticks)
@@ -36520,6 +36583,8 @@ window._ar_setDrill = function(v){
   _ar_cfg.crossBody = isXb && !isNs;      // xb sans sticks = no-op, forcé à false
   _ar_cfg.skin = (isXb && !isNs) ? 'yb' : 'classic';
   _ar_cfg.taskType = 'simple';   // par défaut : cibles simples (disques)
+  // ★ Reset BILATÉRAL par défaut à chaque changement de drill (réactivé si core = bisym_*)
+  window._ar_bisym = null;
   // ★ AR17-AR40 / AR53-AR70 : couche cognitive — cibles = chiffres/lettres/couleurs + consigne
   //   Clé format : c{N}_{task}[_ns][_xb]  où N = 0|1|2 cônes · task = arith/parity/letter/color/geo2d/geo3d
   //   _ns = sans sticks (AR53-AR70+) · _xb = cross-body (uniquement si sticks présents)
@@ -36573,6 +36638,35 @@ window._ar_setDrill = function(v){
     _ar_cfg.targets = true;
     _ar_cfg.sticks = true;
     _ar_cfg.stickTrigger = 'timer';
+  } else if (core === 'nocone_s'){
+    _ar_cfg.mode = 'overhand';
+    _ar_cfg.cones = 0;
+    _ar_cfg.targets = false;
+    _ar_cfg.sticks = true;
+    _ar_cfg.stickTrigger = 'timer';
+  } else if (/^bisym_[A-Z]{2}$/.test(core)){
+    // ★ BILATÉRAL (AR-235 à AR-246) : sticks répartis G/D avec couleurs distinctes par côté.
+    //   Lettres : B=bleu, J=jaune, R=rouge, V=vert(si 2nd), O=orange, I=violet. Mapping explicite.
+    var _bisymMap = { B:'blue', J:'yellow', R:'red', V:'green', O:'orange', I:'violet' };
+    // Ambiguïté V : "RV" → rouge/vert, "VR" → vert/rouge, "VO" → violet/orange, "OV" → orange/violet.
+    // → Je corrige : pour "OV" et "VO", V = violet ; pour "RV" et "VR", V = vert.
+    var pair = core.substring(6);  // "BJ", "JB", "RV", "VR", "OV", "VO"
+    var leftLetter  = pair[0];
+    var rightLetter = pair[1];
+    var leftKey, rightKey;
+    // Mapping manuel pour lever l'ambiguïté V (vert vs violet)
+    if (pair === 'BJ'){ leftKey='blue';   rightKey='yellow'; }
+    else if (pair === 'JB'){ leftKey='yellow'; rightKey='blue';   }
+    else if (pair === 'RV'){ leftKey='red';    rightKey='green';  }
+    else if (pair === 'VR'){ leftKey='green';  rightKey='red';    }
+    else if (pair === 'OV'){ leftKey='orange'; rightKey='violet'; }
+    else if (pair === 'VO'){ leftKey='violet'; rightKey='orange'; }
+    _ar_cfg.mode = 'overhand';
+    _ar_cfg.cones = 0;
+    _ar_cfg.targets = false;
+    _ar_cfg.sticks = true;
+    _ar_cfg.stickTrigger = 'timer';
+    window._ar_bisym = { leftKey: leftKey, rightKey: rightKey };
   } else {
     _ar_cfg.mode = 'overhand';
     _ar_cfg.cones = (v === 'c2t' || v === 'c2') ? 2 : 1;
@@ -36745,6 +36839,10 @@ function _ar_applyLang(){
         cogIdx++;
       });
     });
+    // PASSE 7 : AR-233 à AR-234 — STICKS SEULS · SANS CÔNE (standard + CROSS-BODY)
+    //   Aucune cible, aucun cône — pur drill de catch sticks avec dribble engagé.
+    //   NOTE: index hardcodé ici car hors boucle principale — ajouté en amont pour
+    //   maintenir la numérotation séquentielle des drills.
     // PASSE 6 : AR-224 à AR-232 — POSTES BASKET × 3 cônes × 3 syms (std/CB/SANS STICKS)
     [0,1,2].forEach(function(n){
       var coneEn = (n===0) ? 'NO CONE' : (n+' CONE'+(n>1?'S':''));
@@ -36767,6 +36865,13 @@ function _ar_applyLang(){
       baseFr.push('AR-'+(cogIdx)+' · POSTES BASKET · '+coneFr+' · SANS STICKS');
       cogIdx++;
     });
+    // PASSE 7 : AR-233 à AR-234 — STICKS SEULS · SANS CÔNE
+    baseEn.push('AR-'+(cogIdx)+' · STICKS ONLY · NO CONE');
+    baseFr.push('AR-'+(cogIdx)+' · STICKS SEULS · SANS CÔNE');
+    cogIdx++;
+    baseEn.push('AR-'+(cogIdx)+' · STICKS ONLY · NO CONE · CROSS-BODY');
+    baseFr.push('AR-'+(cogIdx)+' · STICKS SEULS · SANS CÔNE · CROSS-BODY');
+    cogIdx++;
     var lab = en ? baseEn : baseFr;
     for (var i=0;i<sel.options.length && i<lab.length;i++) sel.options[i].textContent = lab[i];
   }
@@ -37371,6 +37476,11 @@ var _ar_sticksTargetColor = null;     // mode TARGET : couleur à viser
 var _ar_sticksColorsCaught = {};      // mode RAINBOW : set couleurs attrapées
 var _ar_sticksPointsScore = 0;        // score cumulé en mode couleur
 var _ar_sticksRainbowBonus = false;   // flag pour éviter double bonus
+// ★ BILATÉRAL (AR-235 à AR-246) : sticks répartis G/D avec couleurs distinctes par côté.
+//   _ar_bisym = null → mode classique (1 seul groupe centré).
+//   _ar_bisym = { leftKey, rightKey } → mode bilatéral. Pattern (alt/rand) via _ar_bisymPattern.
+if (typeof window._ar_bisym === 'undefined') window._ar_bisym = null;
+if (typeof window._ar_bisymPattern === 'undefined') window._ar_bisymPattern = 'alt';
 var _ar_sticks        = [];
 var _ar_sticks_dropOrder = [];
 var _ar_sticks_curIdx = 0;
@@ -37396,8 +37506,22 @@ function _ar_sticks_layout(W, H){
 function _ar_sticks_stickW(){ return (typeof _opto_canvas !== 'undefined' && _opto_canvas) ? (_opto_canvas.width * 0.03) : 12; }
 function _ar_sticks_stickH(){ return (typeof _opto_canvas !== 'undefined' && _opto_canvas) ? (_opto_canvas.height * 0.20) : 160; }
 function _ar_sticks_stickX(idx, L){
-  // 6 sticks régulièrement répartis dans bw. stickW fixe (0.03W).
   var stickW = _ar_sticks_stickW();
+  // ★ BILATÉRAL : stick.side détermine le groupe (gauche OU droite de la barre).
+  //   Chaque groupe (halfN sticks) occupe sa moitié de la barre avec espacement uniforme.
+  var bisym = window._ar_bisym;
+  if (bisym && _ar_sticks[idx] && _ar_sticks[idx].side){
+    var halfN = Math.floor(_AR_STICK_COUNT / 2);
+    var halfW = L.bw / 2;
+    var totalWside = halfN * stickW;
+    var gapSide = (halfW - totalWside) / (halfN + 1);
+    var side = _ar_sticks[idx].side;
+    // Position dans la demi-barre : L sticks ont idx 0..halfN-1, R sticks ont idx halfN..N-1
+    var localIdx = (side === 'L') ? idx : (idx - halfN);
+    var sideBaseX = (side === 'L') ? L.bx : (L.bx + halfW);
+    return sideBaseX + gapSide + localIdx*(stickW + gapSide) + stickW/2;
+  }
+  // Mode classique : 6 sticks régulièrement répartis dans bw. stickW fixe (0.03W).
   var totalW = _AR_STICK_COUNT * stickW;
   var gap = (L.bw - totalW) / (_AR_STICK_COUNT + 1);
   return L.bx + gap + idx*(stickW + gap) + stickW/2;
@@ -37426,12 +37550,37 @@ function _ar_sticks_bbox(idx, s, W, H){
 }
 function _ar_sticks_refill(){
   _ar_sticks = [];
+  var bisym = window._ar_bisym;
   // ★ MODE COULEURS : assigne 1 couleur par stick (port RCS startRun ligne 45104-45127)
   var colorAssign = (window._ar_scoringMode !== 'classic' && typeof _dcog_rcs_pickColorsForRun === 'function')
                     ? _dcog_rcs_pickColorsForRun() : null;
+  // ★ BILATÉRAL : lookup couleurs G/D dans _RCS_PALETTE (source unique).
+  //   Chaque stick reçoit side='L' ou 'R' et la couleur du côté correspondant.
+  //   Répartition 50/50 : _AR_STICK_COUNT/2 L + _AR_STICK_COUNT/2 R. Position L côté gauche
+  //   de la barre, R côté droit (calculé dans _ar_sticks_stickX).
+  var leftCol = null, rightCol = null;
+  if (bisym && typeof _RCS_PALETTE !== 'undefined'){
+    for (var pi=0;pi<_RCS_PALETTE.length;pi++){
+      if (_RCS_PALETTE[pi].key === bisym.leftKey)  leftCol  = _RCS_PALETTE[pi];
+      if (_RCS_PALETTE[pi].key === bisym.rightKey) rightCol = _RCS_PALETTE[pi];
+    }
+  }
+  var halfN = Math.floor(_AR_STICK_COUNT / 2);
   for (var i=0;i<_AR_STICK_COUNT;i++){
     var stick = { idx:i, state:'hanging', dropStartTs:0, catchTs:0 };
-    if (colorAssign){
+    if (bisym){
+      // Les halfN premiers → côté L, les autres → côté R (ordre physique sur la barre).
+      var side = (i < halfN) ? 'L' : 'R';
+      var col  = (side === 'L') ? leftCol : rightCol;
+      stick.side = side;
+      if (col){
+        stick.color = col.hex;
+        stick.colorKey = col.key;
+        stick.colorName_fr = col.name_fr;
+        stick.colorName_en = col.name_en;
+        stick.points = col.pts;
+      }
+    } else if (colorAssign){
       var c = colorAssign[i];
       stick.color = c.hex;
       stick.colorKey = c.key;
@@ -37441,12 +37590,39 @@ function _ar_sticks_refill(){
     }
     _ar_sticks.push(stick);
   }
-  // Ordre aléatoire de drop (identique RCS classic)
+  // Ordre de drop : alterné G/D/G/D ou aléatoire selon pattern bilatéral.
+  //   Mode classique (non bisym) : shuffle standard comme avant.
   var order = [];
   for (var k=0;k<_AR_STICK_COUNT;k++) order.push(k);
-  for (var s=order.length-1; s>0; s--){
-    var j = Math.floor(Math.random()*(s+1));
-    var t = order[s]; order[s]=order[j]; order[j]=t;
+  if (bisym && window._ar_bisymPattern === 'alt'){
+    // Alterné strict : L0, R0, L1, R1, L2, R2 (ordre physique mais zipp é G/D)
+    var leftIdxs  = [], rightIdxs = [];
+    for (var ki=0;ki<_ar_sticks.length;ki++){
+      if (_ar_sticks[ki].side === 'L') leftIdxs.push(ki);
+      else rightIdxs.push(ki);
+    }
+    // Shuffle à l'intérieur de chaque côté pour éviter l'ordre spatial trivial
+    function _shuf(a){ for (var si=a.length-1; si>0; si--){ var sj = Math.floor(Math.random()*(si+1)); var st=a[si]; a[si]=a[sj]; a[sj]=st; } }
+    _shuf(leftIdxs); _shuf(rightIdxs);
+    order = [];
+    var maxLen = Math.max(leftIdxs.length, rightIdxs.length);
+    // Choisir aléatoirement qui commence (G ou D)
+    var startSide = Math.random() < 0.5 ? 'L' : 'R';
+    for (var zi=0; zi<maxLen; zi++){
+      if (startSide === 'L'){
+        if (leftIdxs[zi]  !== undefined) order.push(leftIdxs[zi]);
+        if (rightIdxs[zi] !== undefined) order.push(rightIdxs[zi]);
+      } else {
+        if (rightIdxs[zi] !== undefined) order.push(rightIdxs[zi]);
+        if (leftIdxs[zi]  !== undefined) order.push(leftIdxs[zi]);
+      }
+    }
+  } else {
+    // Shuffle standard (classique OU bisym aléatoire)
+    for (var s=order.length-1; s>0; s--){
+      var j = Math.floor(Math.random()*(s+1));
+      var t = order[s]; order[s]=order[j]; order[j]=t;
+    }
   }
   _ar_sticks_dropOrder = order;
   _ar_sticks_curIdx = 0;
