@@ -31328,30 +31328,35 @@ function _dcrc_drawCmdBanner(ctx, W, H){
   var bannerX = W/2 - bannerW/2;
   var bannerY = H * 0.03;
   ctx.save();
-  // Fond pastille opaque + bordure couleur
-  ctx.fillStyle = 'rgba(13,17,23,.78)';
+  // ★ Option A — cadre minimaliste : fond léger 15%, bordure fine 1.5 px
+  ctx.fillStyle = 'rgba(13,17,23,.15)';
   _dcog_vc_roundRect(ctx, bannerX, bannerY, bannerW, bannerH, 12); ctx.fill();
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.5;
   ctx.strokeStyle = hex;
   _dcog_vc_roundRect(ctx, bannerX, bannerY, bannerW, bannerH, 12); ctx.stroke();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  // Label "TOUCHE / HIT" — PAS de shadowBlur (évite flou), couleur neutre
-  ctx.fillStyle = 'rgba(255,255,255,.78)';
+  // Label "TOUCHE / HIT" — stroke noir pour lisibilité sans fond opaque
   ctx.font = 'bold '+Math.round(bannerH*0.22 * flashScale)+'px "Barlow Condensed",sans-serif';
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(en ? 'HIT' : 'TOUCHE', W/2, bannerY + bannerH*0.28);
+  ctx.fillStyle = 'rgba(255,255,255,.95)';
   ctx.fillText(en ? 'HIT' : 'TOUCHE', W/2, bannerY + bannerH*0.28);
-  // Nom de la couleur — net, de sa couleur, SANS shadowBlur
-  ctx.fillStyle = hex;
+  // Nom couleur — stroke noir pour lisibilité
   ctx.font = 'bold '+Math.round(bannerH*0.58 * flashScale)+'px "Bebas Neue","Arial Narrow",sans-serif';
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.90)';
+  ctx.strokeText(txt, W/2, bannerY + bannerH*0.70);
+  ctx.fillStyle = hex;
   ctx.fillText(txt, W/2, bannerY + bannerH*0.70);
   ctx.restore();
   // ═══ 2) Pastille + barre temps en bas-centre (persiste tout le round) ═══
   var bw = W * 0.38, bh = H * 0.095;
   var bx = W/2 - bw/2, by = H - bh - H*0.025;
   ctx.save();
-  ctx.shadowBlur = 14; ctx.shadowColor = 'rgba(0,0,0,.85)';
-  ctx.fillStyle = 'rgba(13,17,23,.6)';
+  // ★ Option A — fond léger 15%, sans glow fort
+  ctx.fillStyle = 'rgba(13,17,23,.15)';
   _dcog_vc_roundRect(ctx, bx, by, bw, bh, 10); ctx.fill();
-  ctx.shadowBlur = 0;
+  ctx.lineWidth = 1.5; ctx.strokeStyle = hex;
+  _dcog_vc_roundRect(ctx, bx, by, bw, bh, 10); ctx.stroke();
   // Barre de temps
   ctx.fillStyle = hex;
   ctx.fillRect(bx, by + bh - 3, bw * (1 - pct), 3);
@@ -31847,17 +31852,17 @@ function _drsw_drawRuleBanner(ctx, W, H){
   var bw = W*0.56, bh = H*0.14;
   var bx = W/2 - bw/2, by = H*0.26;
   ctx.save();
-  // Fond plus opaque + bordure plus épaisse pour mettre en valeur
-  ctx.fillStyle = 'rgba(76,201,240,.20)';
+  // ★ Option A — fond léger 15%, bordure fine 1.5 px, pas de glow
+  ctx.fillStyle = 'rgba(76,201,240,.15)';
   _dcog_vc_roundRect(ctx, bx, by, bw, bh, 14); ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = '#4cc9f0';
-  ctx.shadowBlur = 16; ctx.shadowColor = '#4cc9f0';
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#4cc9f0';
   _dcog_vc_roundRect(ctx, bx, by, bw, bh, 14); ctx.stroke();
-  ctx.shadowBlur = 0;
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillStyle = '#4cc9f0';
-  ctx.shadowBlur = 12; ctx.shadowColor = 'rgba(0,0,0,.9)';
   ctx.font = 'bold '+Math.round(bh*0.78)+'px "Bebas Neue","Arial Narrow",sans-serif';
+  // Stroke noir épais pour lisibilité sans fond opaque
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.90)';
+  ctx.strokeText(txt, W/2, by + bh*0.56);
+  ctx.fillStyle = '#4cc9f0';
   ctx.fillText(txt, W/2, by + bh*0.56);
   ctx.restore();
 }
@@ -33317,16 +33322,13 @@ function _dqt_drawHint(ctx, W, H, d){
   var bw = W*0.56, bh = H*0.14;
   var bx = W/2 - bw/2, by = H*0.07;
   ctx.save();
-  ctx.fillStyle = 'rgba(13,17,23,.72)';
+  // ★ Option A — fond léger 15%, bordure fine 1.5 px, pas de glow
+  ctx.fillStyle = 'rgba(13,17,23,.15)';
   _dcog_vc_roundRect(ctx, bx, by, bw, bh, 14); ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#f5c518';
-  ctx.shadowBlur = 14; ctx.shadowColor = '#f5c518';
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#f5c518';
   _dcog_vc_roundRect(ctx, bx, by, bw, bh, 14); ctx.stroke();
-  ctx.shadowBlur = 0;
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillStyle = '#f5c518';
-  ctx.shadowBlur = 12; ctx.shadowColor = 'rgba(0,0,0,.95)';
-  // Font 0.78×bh (standard RULE SWITCH) + auto-shrink si texte long
+  // Stroke noir pour lisibilité sans fond opaque
   var baseFs = Math.round(bh*0.78);
   ctx.font = 'bold '+baseFs+'px "Bebas Neue","Arial Narrow",sans-serif';
   var maxW = bw * 0.92;
@@ -33335,6 +33337,9 @@ function _dqt_drawHint(ctx, W, H, d){
     baseFs = Math.max(Math.round(bh*0.42), Math.round(baseFs * ratio));
     ctx.font = 'bold '+baseFs+'px "Bebas Neue","Arial Narrow",sans-serif';
   }
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.90)';
+  ctx.strokeText(txt, W/2, by + bh*0.56);
+  ctx.fillStyle = '#f5c518';
   ctx.fillText(txt, W/2, by + bh*0.56);
   ctx.restore();
 }
@@ -34160,17 +34165,15 @@ function _dlim_drawHint(ctx, W, H){
   var by = isPortrait ? H*0.095 : H*0.07;    // descend sous les boutons REC/STOP en portrait
   var bx = W/2 - bw/2;
   ctx.save();
-  ctx.fillStyle = 'rgba(13,17,23,.86)';
+  // ★ Option A — fond léger 15%, bordure fine 1.5 px, pas de glow
+  ctx.fillStyle = 'rgba(13,17,23,.15)';
   _dcog_vc_roundRect(ctx, bx, by, bw, bh, 14); ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#ff6b35';
-  ctx.shadowBlur = 14; ctx.shadowColor = '#ff6b35';
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#ff6b35';
   _dcog_vc_roundRect(ctx, bx, by, bw, bh, 14); ctx.stroke();
-  ctx.shadowBlur = 0;
   ctx.textAlign='center'; ctx.textBaseline='middle';
   var titleTxt = titles[_dlim_mode] || '';
   var subTxt   = subs[_dlim_mode] || '';
-  // Title (★ AGRANDI)
-  ctx.fillStyle = '#ff6b35';
+  // Title (★ AGRANDI) avec stroke noir pour lisibilité
   var titleFs = Math.round(bh * (isPortrait ? 0.42 : 0.40));
   ctx.font = 'bold '+titleFs+'px "Bebas Neue",sans-serif';
   var maxW = bw * 0.94;
@@ -34178,17 +34181,20 @@ function _dlim_drawHint(ctx, W, H){
     titleFs = Math.max(Math.round(bh*0.28), Math.round(titleFs * maxW / ctx.measureText(titleTxt).width));
     ctx.font = 'bold '+titleFs+'px "Bebas Neue",sans-serif';
   }
-  ctx.shadowBlur = 8; ctx.shadowColor = 'rgba(0,0,0,.95)';
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.90)';
+  ctx.strokeText(titleTxt, W/2, by + bh*(isPortrait ? 0.26 : 0.24));
+  ctx.fillStyle = '#ff6b35';
   ctx.fillText(titleTxt, W/2, by + bh*(isPortrait ? 0.26 : 0.24));
-  // Sub (★ AGRANDI)
-  ctx.fillStyle = '#fff';
+  // Sub (★ AGRANDI) avec stroke noir pour lisibilité
   var subFs = Math.round(bh * (isPortrait ? 0.62 : 0.55));
   ctx.font = 'bold '+subFs+'px "Bebas Neue",sans-serif';
   if (ctx.measureText(subTxt).width > maxW){
     subFs = Math.max(Math.round(bh*0.38), Math.round(subFs * maxW / ctx.measureText(subTxt).width));
     ctx.font = 'bold '+subFs+'px "Bebas Neue",sans-serif';
   }
-  ctx.shadowBlur = 12;
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.90)';
+  ctx.strokeText(subTxt, W/2, by + bh*(isPortrait ? 0.72 : 0.70));
+  ctx.fillStyle = '#fff';
   ctx.fillText(subTxt, W/2, by + bh*(isPortrait ? 0.72 : 0.70));
   ctx.restore();
 }
@@ -37807,8 +37813,18 @@ function _ar_cog_analyze(poses, W, H, now){
 function _ar_cog_draw(W, H, now){
   var ctx = _opto_ctx, en = (window._lang === 'en');
   // ── Top rectangle consigne (homogène AR5/AR6 + GEO) ──
-  var rbw = Math.min(W*0.72, 480);
-  var rbh = Math.max(H*0.095, 68);
+  //   ★ BISYM : banner réduit (W*0.34) pour tenir dans le couloir central libre
+  //     entre les 2 holders G/D (32-68%W = 36% de largeur). L'auto-shrink de police
+  //     gère les consignes longues (fs > 18 && mesure > 80% rbw → fs--).
+  //   Sinon : taille normale (W*0.72, max 480px) pour drills non-bisym.
+  var rbw, rbh;
+  if (window._ar_bisym){
+    rbw = Math.min(W*0.34, 350);
+    rbh = Math.max(H*0.080, 56);
+  } else {
+    rbw = Math.min(W*0.72, 480);
+    rbh = Math.max(H*0.095, 68);
+  }
   var rbx = (W - rbw) / 2;
   var rby = H*0.025;
   var rrr = Math.min(rbh*0.35, 22);
@@ -42351,10 +42367,11 @@ function _opto_drawGeo(W, H){
   var rbx = (W - rbw) / 2;
   var rby = H*0.025;
   var rrr = Math.min(rbh*0.35, 22);
-  ctx.fillStyle = 'rgba(8,11,18,0.38)';
+  // ★ Option A — fond léger 15%, bordure fine 1.5 px
+  ctx.fillStyle = 'rgba(8,11,18,0.15)';
   _opto_roundRect(ctx, rbx, rby, rbw, rbh, rrr); ctx.fill();
   ctx.strokeStyle = active ? tagColor : 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = active ? 4 : 3;
+  ctx.lineWidth = 1.5;
   _opto_roundRect(ctx, rbx, rby, rbw, rbh, rrr); ctx.stroke();
   if (active){
     var label = en ? _opto_geo_target.en : _opto_geo_target.fr;
@@ -42362,7 +42379,7 @@ function _opto_drawGeo(W, H){
     ctx.font = 'bold '+fs+'px "Bebas Neue",sans-serif';
     while (fs > 18 && ctx.measureText(label).width > rbw*0.80){ fs--; ctx.font = 'bold '+fs+'px "Bebas Neue",sans-serif'; }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = Math.max(3, fs*0.08); ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.lineWidth = Math.max(4, fs*0.09); ctx.strokeStyle = 'rgba(0,0,0,0.90)';
     ctx.strokeText(label, rbx + rbw/2, rby + rbh/2);
     ctx.fillStyle = tagColor; ctx.fillText(label, rbx + rbw/2, rby + rbh/2);
     // Barre temps restant en bas du rectangle
