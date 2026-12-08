@@ -34815,6 +34815,11 @@ function _opto_drawHUD(W, H){
   // ★ GEO-2D/3D : la consigne est dessinée dans _opto_drawGeo (rectangle top),
   //   donc pas de pilule classique ici. Saut direct au bandeau score/chrono bas.
   if (_opto_mode === 'geo2d' || _opto_mode === 'geo3d') txt = '';
+  // ★ AR COG / AR COLOR CALL : le banner du drill (_ar_cog_draw / _ar_cc_draw) affiche
+  //   déjà la consigne dynamique au top. Skip la pilule du bas pour éviter le double encadré
+  //   observé sur bisym_*_c1t/c2t + cog task (redondant "DRIBBLE + TOUCHE LA CIBLE").
+  if (_opto_mode === 'ar' && typeof _ar_cfg !== 'undefined'
+      && ((_ar_cfg.taskType && _ar_cfg.taskType !== 'simple') || _ar_cfg.mode === 'color')) txt = '';
   // ★ FIX : width portrait-aware
   //   • Portrait (A11) : 0.92W — W est étroit, besoin de la quasi-totalité
   //   • Landscape : 0.56W — laisse 0.22W libre de chaque côté pour REC/STOP
