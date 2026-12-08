@@ -3531,6 +3531,41 @@ window._dojoBackHome = function(){
           </button>
         </div>
       </div>
+      <!-- ★ COG TASK BILATÉRAL — sélecteur du type de stimulus sur la cible centrale.
+             Visible uniquement sur bisym_*_c1t / bisym_*_c2t. Réutilise la mécanique
+             cog existante (balls_name/positions/parity/arith/letter/color/geo2d/geo3d). -->
+      <div id="ar_bisymCogBlock" style="display:none">
+        <div id="ar_lblBisymCog" style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:6px">🎯 TASK COGNITIF (cible centrale)</div>
+        <select id="ar_sel_bisymCog" onchange="_ar_setBisymCogTask(this.value)"
+          style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid rgba(76,201,240,.5);
+                 background:rgba(76,201,240,.1);color:#4cc9f0;cursor:pointer;
+                 font-family:var(--font-cond);font-size:11px;font-weight:800;letter-spacing:.5px">
+          <option value="simple">CIBLE SIMPLE · disque coloré</option>
+          <option value="balls_name">BALLES · nom de sport</option>
+          <option value="positions">POSTES BASKET · nom du poste</option>
+          <option value="parity">PAIR / IMPAIR · nombre</option>
+          <option value="arith">ARITHMETIC · équation</option>
+          <option value="letter">LETTRES · voyelles / consonnes</option>
+          <option value="color">COLOR · couleur à viser</option>
+          <option value="geo2d">GEO 2D · formes planes</option>
+          <option value="geo3d">GEO 3D · formes volumes</option>
+        </select>
+      </div>
+      <!-- ★ GO/NO-GO · INHIBITION — toggle Vickers/Hallett sur la cible.
+             Visible uniquement sur bisym_*_c1t / bisym_*_c2t. 70% GO / 30% NO-GO. -->
+      <div id="ar_bisymGoNoGoBlock" style="display:none">
+        <div id="ar_lblBisymGoNoGo" style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:6px">🛑 GO/NO-GO · INHIBITION</div>
+        <div style="display:flex;gap:6px">
+          <button id="ar_goNoGoOff" onclick="_ar_setBisymInhibition(false)" data-gng="off"
+            style="flex:1;padding:10px 6px;border-radius:7px;border:1px solid rgba(76,201,240,.5);background:rgba(76,201,240,.15);color:#4cc9f0;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .2s">
+            OFF<br><span style="font-size:9px;opacity:.7">cible standard</span>
+          </button>
+          <button id="ar_goNoGoOn" onclick="_ar_setBisymInhibition(true)" data-gng="on"
+            style="flex:1;padding:10px 6px;border-radius:7px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .2s">
+            ON · ⦻<br><span style="font-size:9px;opacity:.7">70 GO / 30 NO-GO</span>
+          </button>
+        </div>
+      </div>
       <!-- ★ RISE MODE toggle AR : flux continu (défaut) vs reset dur à 6 sticks -->
       <div>
         <div id="ar_lblRise" style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:6px">🔁 FLUX</div>
@@ -36521,11 +36556,13 @@ function _ar_spawnTarget(W, H, now){
   var r = Math.round(Math.min(W*0.06, H*0.10));
   var cx, cy;
   // ★ BILATÉRAL (AR-235-534) : couloir dribble ouvert, 2 holders G/D occupés par sticks.
-  //   La cible DOIT spawner au CENTRE (couloir 38-62%W pour marge rayon avec holders à 32/68%W)
-  //   et AU-DESSUS des cônes (Y ∈ 30-55%H, cônes débutent à ~73%H).
+  //   La cible DOIT spawner au CENTRE et AU-DESSUS des cônes, en évitant la zone
+  //   où la main dribble (~45-50%W, apex ~60%H). Cadrage final :
+  //     X ∈ {0.40, 0.45, 0.55, 0.60} × W   (pas dead-center 0.50 pour éviter trajet dribble)
+  //     Y ∈ {0.30, 0.40, 0.50}      × H   (chest/upper-torso, bien au-dessus apex 60%H)
   if (window._ar_bisym){
-    var xChoices = [0.42, 0.50, 0.58];     // couloir central narrow, évite les 2 holders
-    var yChoices = [0.35, 0.45, 0.55];     // chest / stomach, au-dessus des cônes (top ≈73%H)
+    var xChoices = [0.40, 0.45, 0.55, 0.60];
+    var yChoices = [0.30, 0.40, 0.50];
     cx = W * xChoices[Math.floor(Math.random()*xChoices.length)];
     cy = H * yChoices[Math.floor(Math.random()*yChoices.length)];
   } else {
@@ -36545,8 +36582,13 @@ function _ar_spawnTarget(W, H, now){
     }
   }
   var colors = ['#22c55e','#4cc9f0','#f5c518','#f97316','#e63946','#9f64e6'];
+  // ★ GO/NO-GO · INHIBITION (bisym avec toggle ON) : 30% des cibles = NO-GO (inhibe)
+  //   Attribut t.inhibit utilisé par la draw loop (overlay rouge + ⦻) et par le HIT handler
+  //   (si touché → pénalité, si expiré sans touche → bonus inhibition réussie).
+  var inhibit = (window._ar_bisym && window._ar_bisymInhibition) ? (Math.random() < 0.30) : false;
   _ar_targets.push({ x: cx, y: cy, r: r, born: now, ttl: _AR_TTL, hit: false,
-                     color: colors[Math.floor(Math.random()*colors.length)] });
+                     color: colors[Math.floor(Math.random()*colors.length)],
+                     inhibit: inhibit });
   _ar_tTotal++;
 }
 function _opto_analyzeAr(poses){
@@ -36632,23 +36674,26 @@ function _opto_analyzeAr(poses){
   if (!_ar_nextSpawn) _ar_nextSpawn = now + 2500;
   if (!_ar_targets.length && now >= _ar_nextSpawn) _ar_spawnTarget(W, H, now);
   _opto_doHits(poses, _ar_targets, 2.0, function(t, side, rt){
-    // ★ CRÉDIT GARANTI pour chaque HIT valide — fini le "0 points à la fin"
-    //   qui venait du gate dribble trop strict (détection de zone L↔R rate
-    //   les dribbles verticaux purs et laisse _ar_lastRepTs à 0).
-    //   Base = 10 pts + bonus vitesse (toujours). Si le joueur dribble
-    //   activement en plus (détection OVERHAND OK), BONUS +5 pour saluer
-    //   la double tâche. Sinon rien n'est retiré, le HIT compte quand même.
+    // ★ GO/NO-GO · INHIBITION (bisym avec toggle ON) : commission error = pénalité.
+    //   Si cible marquée NO-GO (t.inhibit=true) et le joueur la touche → échec d'inhibition.
+    if (t.inhibit){
+      _opto_score = Math.max(0, _opto_score - 10);
+      _ar_fx.push({x:t.x, y:t.y, txt:'−10 ⦻', color:'#e63946', born:now});
+      if (typeof _td_beep === 'function') _td_beep(180, 0.10, 0.14);
+      if (navigator.vibrate) navigator.vibrate([30,50,30]);
+      return;
+    }
+    // ★ GO : crédit standard
     var dribbling = (now - _ar_lastRepTs) < _AR_DRIBBLE_WINDOW;
     var basePts = 10 + Math.max(0, Math.round((t.ttl - rt)/350));
     var dualBonus = dribbling ? 5 : 0;
     var pts = basePts + dualBonus;
     _opto_hits++; _ar_tHit++; _opto_score += pts;
-    var fxTxt = dribbling ? ('+'+pts) : ('+'+pts);
+    var fxTxt = '+'+pts;
     var fxCol = dribbling ? '#4ade80' : '#fbbf24';
     _ar_fx.push({x:t.x, y:t.y, txt:fxTxt, color:fxCol, born:now});
     if (typeof _td_beep === 'function') _td_beep(rt < 1200 ? 1320 : 880, 0.05, 0.1);
     if (navigator.vibrate) navigator.vibrate(25);
-    // ★ AR7/AR8 : chaque HIT cible déclenche la chute d'un stick (reward)
     if (_ar_cfg.sticks && typeof _ar_sticks_onTargetHit === 'function') _ar_sticks_onTargetHit(now);
   });
   var kept = [];
@@ -36656,9 +36701,16 @@ function _opto_analyzeAr(poses){
     var t = _ar_targets[i];
     if (t.hit){ _ar_nextSpawn = now + _AR_GAP_MIN + Math.random()*_AR_GAP_RAND; continue; }
     if (now - t.born > t.ttl){
-      _opto_miss++;
+      // ★ GO/NO-GO · INHIBITION : cible NO-GO expirée sans être touchée = inhibition réussie, bonus.
+      if (t.inhibit){
+        _opto_score += 8;
+        _ar_fx.push({x:t.x, y:t.y, txt:'+8 ⦻ INHIB', color:'#4cc9f0', born:now});
+        if (typeof _td_beep === 'function') _td_beep(880, 0.05, 0.1);
+      } else {
+        _opto_miss++;
+        if (typeof _td_beep === 'function') _td_beep(220, 0.06, 0.08);
+      }
       _ar_nextSpawn = now + _AR_GAP_MIN + Math.random()*_AR_GAP_RAND;
-      if (typeof _td_beep === 'function') _td_beep(220, 0.06, 0.08);
       continue;
     }
     kept.push(t);
@@ -36713,8 +36765,21 @@ function _opto_drawAr(W, H){
       ctx.fillStyle = t.color; ctx.globalAlpha = 0.92;
       ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.stroke();
+      // ★ GO/NO-GO · INHIBITION overlay : cadre blanc (GO) ou rouge+⦻ (NO-GO)
+      if (t.inhibit){
+        ctx.strokeStyle = '#e63946'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 2, 0, Math.PI*2); ctx.stroke();
+        ctx.save();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = 'bold '+Math.round(t.r*2.1)+'px sans-serif';
+        ctx.fillStyle = 'rgba(230,57,70,0.90)';
+        ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 4;
+        ctx.fillText('⦻', t.x, t.y);
+        ctx.restore();
+      } else {
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.stroke();
+      }
       ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 7;
       ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
@@ -36799,8 +36864,9 @@ function _ar_desc(){
   }
   // AR-11 / AR-16 / AR-53+ (cog c0 sans sticks) : pas de cône
   if (n === 0){
-    // ★ BILATÉRAL (AR-235-294) : sticks répartis G/D, dribble centré, main libre catch des 2 côtés
+    // ★ BILATÉRAL (AR-235-534) : sticks répartis G/D, dribble centré, main libre catch des 2 côtés
     //   Consigne mentionne les couleurs assignées à chaque côté (source : _RCS_PALETTE).
+    //   + Si cible + GO/NO-GO ON : ligne supplémentaire règle d'inhibition.
     if (_ar_cfg.sticks && window._ar_bisym){
       var _bi = window._ar_bisym;
       var _findCol = function(key){
@@ -36810,9 +36876,20 @@ function _ar_desc(){
       };
       var _lCol = _findCol(_bi.leftKey);
       var _rCol = _findCol(_bi.rightKey);
-      return en
+      var base = en
         ? ('Dribble in the centre · catch the ' + _lCol.name_en + ' sticks on the LEFT and the ' + _rCol.name_en + ' sticks on the RIGHT with your ' + handSticks + '.')
         : ('Dribble au centre · attrape les sticks ' + _lCol.name_fr + 'S à GAUCHE et les sticks ' + _rCol.name_fr + 'S à DROITE avec la ' + handSticks + '.');
+      if (_ar_cfg.targets){
+        base += en
+          ? ' · Hit the central target with your ' + handCibles + '.'
+          : ' · Touche la cible centrale avec la ' + handCibles + '.';
+        if (window._ar_bisymInhibition){
+          base += en
+            ? ' GO/NO-GO · INHIBITION : white frame = HIT · red frame ⦻ = INHIBIT.'
+            : ' GO/NO-GO · INHIBITION : cadre blanc = HIT · cadre rouge ⦻ = INHIBE.';
+        }
+      }
+      return base;
     }
     // AR-233/234 : sticks seuls, pas de cibles
     if (_ar_cfg.sticks && !_ar_cfg.targets){
@@ -36867,11 +36944,42 @@ function _ar_refreshUI(){
     el.style.background = on ? 'rgba(255,122,26,.15)' : 'var(--dark3)';
     el.style.color = on ? '#ff7a1a' : '#7a8299';
   });
+  // ★ COG TASK + GO/NO-GO : affichés seulement sur bisym AVEC cible (c1t ou c2t)
+  var showCog = !!(window._ar_bisym && _ar_cfg.targets);
+  var cogBlock = document.getElementById('ar_bisymCogBlock');
+  var gngBlock = document.getElementById('ar_bisymGoNoGoBlock');
+  if (cogBlock) cogBlock.style.display = showCog ? '' : 'none';
+  if (gngBlock) gngBlock.style.display = showCog ? '' : 'none';
+  var selCog = document.getElementById('ar_sel_bisymCog');
+  if (selCog) selCog.value = window._ar_bisymCogTask || 'simple';
+  var curGng = !!window._ar_bisymInhibition;
+  ['ar_goNoGoOff','ar_goNoGoOn'].forEach(function(id){
+    var el = document.getElementById(id); if (!el) return;
+    var on = (el.dataset.gng === 'on') === curGng;
+    el.style.border = on ? '1px solid rgba(76,201,240,.5)' : '1px solid #1e2535';
+    el.style.background = on ? 'rgba(76,201,240,.15)' : 'var(--dark3)';
+    el.style.color = on ? '#4cc9f0' : '#7a8299';
+  });
 }
 window._ar_setBisymPattern = function(p){
   if (p !== 'alt' && p !== 'rand') return;
   window._ar_bisymPattern = p;
   if (typeof _ar_sticks_reset === 'function') _ar_sticks_reset();
+  _ar_refreshUI();
+};
+window._ar_setBisymCogTask = function(t){
+  // Reset : propager dans _ar_cfg.taskType pour que la pipeline cog existante prenne le relais
+  window._ar_bisymCogTask = t;
+  _ar_cfg.taskType = (t === 'simple') ? 'simple' : t;
+  // Reset pipeline cog
+  if (typeof _ar_cog_reset === 'function') _ar_cog_reset();
+  // Reset cibles pour repartir propre
+  if (typeof _ar_targetsReset === 'function') _ar_targetsReset();
+  _ar_targets = []; _ar_nextSpawn = 0;
+  _ar_refreshUI();
+};
+window._ar_setBisymInhibition = function(on){
+  window._ar_bisymInhibition = !!on;
   _ar_refreshUI();
 };
 window._ar_setDrill = function(v){
@@ -36954,24 +37062,32 @@ window._ar_setDrill = function(v){
     _ar_cfg.stickTrigger = 'timer';
   } else if (/^bisym_[YGBROV]{2}(_c[12]t?)?$/.test(core)){
     // ★ BILATÉRAL (AR-235 à AR-534) : 30 combinaisons G/D (6 couleurs × 5 autres)
-    //   × 2 (standard + crossbody) × 4 variantes cônes (none / c1 / c1t / c2 / c2t)
+    //   × 2 (standard + crossbody) × 5 variantes cônes (none / c1 / c1t / c2 / c2t)
     //   Code couleur NON AMBIGU : Y=jaune, G=vert, B=bleu, R=rouge, O=orange, V=violet.
     //   Suffixes cônes (optionnels) : c1 (1 cône) · c1t (1 cône + cible) · c2 (2 cônes) · c2t (2 cônes + cible)
     var _bisymMap = { Y:'yellow', G:'green', B:'blue', R:'red', O:'orange', V:'violet' };
-    var pair = core.substring(6, 8);  // 2 lettres couleurs
-    var suffix = core.substring(8);   // '' ou '_c1' ou '_c1t' ou '_c2' ou '_c2t'
+    var pair = core.substring(6, 8);
+    var suffix = core.substring(8);
     var leftKey  = _bisymMap[pair[0]];
     var rightKey = _bisymMap[pair[1]];
     _ar_cfg.mode = 'overhand';
     _ar_cfg.sticks = true;
     _ar_cfg.stickTrigger = 'timer';
-    // Parse suffixe cônes
     if (suffix === '_c1')       { _ar_cfg.cones = 1; _ar_cfg.targets = false; }
     else if (suffix === '_c1t') { _ar_cfg.cones = 1; _ar_cfg.targets = true;  }
     else if (suffix === '_c2')  { _ar_cfg.cones = 2; _ar_cfg.targets = false; }
     else if (suffix === '_c2t') { _ar_cfg.cones = 2; _ar_cfg.targets = true;  }
     else                        { _ar_cfg.cones = 0; _ar_cfg.targets = false; }
     window._ar_bisym = { leftKey: leftKey, rightKey: rightKey };
+    // ★ COG TASK dynamique sur bisym avec cible : branche sur la pipeline cog existante.
+    //   Le cog task est choisi via le sélecteur UI (_ar_bisymCogTask), pas via le drill name.
+    //   Si taskType !== 'simple' → _ar_cog_reset se relance et _ar_cog_announce prend la main.
+    if (_ar_cfg.targets && window._ar_bisymCogTask && window._ar_bisymCogTask !== 'simple'){
+      _ar_cfg.taskType = window._ar_bisymCogTask;
+      if (typeof _ar_cog_reset === 'function') _ar_cog_reset();
+    } else {
+      _ar_cfg.taskType = 'simple';
+    }
   } else {
     _ar_cfg.mode = 'overhand';
     _ar_cfg.cones = (v === 'c2t' || v === 'c2') ? 2 : 1;
@@ -37597,12 +37713,28 @@ function _ar_cog_announce(now, W, H){
   // ★ Couleurs des disques (non-color drills) — rotation parmi 6 teintes SENSEI
   var discCols = _AR_COG_DISC_COLORS.slice().sort(function(){return Math.random()-0.5;});
   var vals = q.values.slice();
+  // ★ BILATÉRAL COG : override total — 1 SEULE cible, centre évitant dribble + zones sticks.
+  //   X ∈ {0.40, 0.45, 0.55, 0.60} × W (pas dead-center pour éviter trajet dribble).
+  //   Y ∈ {0.30, 0.40, 0.50} × H (chest/upper-torso, au-dessus apex dribble ~60%H).
+  //   Valeur unique tirée au sort : la bonne réponse (vals[0] est toujours l'answer).
+  if (window._ar_bisym){
+    var xC = [0.40, 0.45, 0.55, 0.60];
+    var yC = [0.30, 0.40, 0.50];
+    slots = [{ x: W * xC[Math.floor(Math.random()*xC.length)],
+               y: H * yC[Math.floor(Math.random()*yC.length)] }];
+    // Choix aléatoire valeur : 1 stimulus parmi les options cog (correct ou incorrect)
+    var pickIdx = Math.floor(Math.random() * vals.length);
+    vals = [vals[pickIdx]];
+  }
   for (var si=0; si<3 && si<slots.length && si<vals.length; si++){
     var disc = (q.kind === 'color' && vals[si] && vals[si].hex) ? vals[si].hex : discCols[si % discCols.length];
+    // ★ GO/NO-GO · INHIBITION (bisym avec toggle ON) : 30% des cibles = NO-GO
+    var _inh = (window._ar_bisym && window._ar_bisymInhibition) ? (Math.random() < 0.30) : false;
     _ar_cog_pool.push({
       x: slots[si].x, y: slots[si].y, r: r,
       value: vals[si], kind: q.kind, disc: disc,
-      hit: false, born: now, ttl: _AR_COG_TTL
+      hit: false, born: now, ttl: _AR_COG_TTL,
+      inhibit: _inh
     });
   }
 }
@@ -37628,19 +37760,39 @@ function _ar_cog_analyze(poses, W, H, now){
   }
   // Timeout
   if (now - _ar_cog_askTs > _AR_COG_TTL){
+    // ★ GO/NO-GO · INHIBITION cog : cible NO-GO expirée sans touche = inhibition réussie → +8 pts.
+    //   On vérifie que la pool contient au moins 1 cible NO-GO non touchée.
+    for (var pi=0; pi<_ar_cog_pool.length; pi++){
+      var pt = _ar_cog_pool[pi];
+      if (pt.inhibit && !pt.hit){
+        _opto_score += 8;
+        _ar_fx.push({x:pt.x, y:pt.y - H*0.07, txt:'+8 ⦻ INHIB', color:'#4cc9f0', born:now});
+        if (typeof _td_beep === 'function') _td_beep(880, 0.05, 0.1);
+        break;
+      }
+    }
     _ar_cog_endRound(now, 300);
     return;
   }
   // HIT detection — strict TDR via _opto_doHits
   _opto_doHits(poses, _ar_cog_pool, 2.0, function(t, side, rt){
     if (_ar_cog_phase !== 'ask') return;
+    // ★ GO/NO-GO · INHIBITION cog : cible NO-GO touchée = commission error → −10 pts.
+    //   Ignore la correctness cog, inhibition pure prime.
+    if (t.inhibit){
+      _opto_score = Math.max(0, _opto_score - 10);
+      _ar_fx.push({x:t.x, y:t.y - H*0.07, txt:'−10 ⦻', color:'#e63946', born:now});
+      if (typeof _td_beep === 'function') _td_beep(180, 0.10, 0.14);
+      if (navigator.vibrate) navigator.vibrate([30,50,30]);
+      _ar_cog_endRound(now, 400);
+      return;
+    }
     if (_ar_cog_isCorrect(t.value)){
       var pts = 10 + Math.max(0, Math.round((_AR_COG_TTL - rt)/300));
       _ar_cog_ok++; _opto_hits++; _ar_tHit++; _opto_score += pts;
       _ar_fx.push({x:t.x, y:t.y - H*0.07, txt:'+'+pts, color:'#4ade80', born:now});
       if (typeof _td_beep === 'function') _td_beep(1320, 0.05, 0.1);
       if (navigator.vibrate) navigator.vibrate(22);
-      // Trigger stick drop (AR17-AR52 avec sticks ; AR53-AR70 n'en ont pas)
       if (_ar_cfg.sticks && typeof _ar_sticks_onTargetHit === 'function') _ar_sticks_onTargetHit(now);
       _ar_cog_endRound(now, 0);
     } else {
@@ -37712,6 +37864,18 @@ function _ar_cog_draw(W, H, now){
       ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*tLeft); ctx.stroke();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*tLeft); ctx.stroke();
+      // ★ GO/NO-GO overlay sur BALLES (même logique)
+      if (t.inhibit){
+        ctx.strokeStyle = '#e63946'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 2, 0, Math.PI*2); ctx.stroke();
+        ctx.save();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = 'bold '+Math.round(t.r*2.1)+'px sans-serif';
+        ctx.fillStyle = 'rgba(230,57,70,0.90)';
+        ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 4;
+        ctx.fillText('⦻', t.x, t.y);
+        ctx.restore();
+      }
       continue;
     }
     // Disque coloré — fond : t.disc est posé par _ar_cog_announce (teinte variée
@@ -37752,6 +37916,20 @@ function _ar_cog_draw(W, H, now){
     ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*tLeft); ctx.stroke();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*tLeft); ctx.stroke();
+    // ★ GO/NO-GO · INHIBITION overlay (bisym avec toggle ON) : par-dessus l'arc temps
+    //   NO-GO = cadre rouge 7px autour + ⦻ rouge centré taille ~2.1×r
+    //   GO    = pas d'overlay spécial (cadre blanc d'origine fait office de GO neutre)
+    if (t.inhibit){
+      ctx.strokeStyle = '#e63946'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 2, 0, Math.PI*2); ctx.stroke();
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold '+Math.round(t.r*2.1)+'px sans-serif';
+      ctx.fillStyle = 'rgba(230,57,70,0.90)';
+      ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 4;
+      ctx.fillText('⦻', t.x, t.y);
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -37786,6 +37964,11 @@ var _ar_sticksRainbowBonus = false;   // flag pour éviter double bonus
 //   _ar_bisym = { leftKey, rightKey } → mode bilatéral. Pattern (alt/rand) via _ar_bisymPattern.
 if (typeof window._ar_bisym === 'undefined') window._ar_bisym = null;
 if (typeof window._ar_bisymPattern === 'undefined') window._ar_bisymPattern = 'alt';
+// ★ COG TASK sur cible centrale bisym : 'simple' (défaut) ou balls_name/positions/parity/arith/letter/color/geo2d/geo3d
+//   Réutilise 100% la pipeline cog existante (_ar_cog_announce, _ar_cog_reset, taskType assignment).
+if (typeof window._ar_bisymCogTask === 'undefined') window._ar_bisymCogTask = 'simple';
+// ★ GO/NO-GO INHIBITION : overlay Vickers/Hallett sur la cible (70% GO cadre blanc / 30% NO-GO cadre rouge + ⦻)
+if (typeof window._ar_bisymInhibition === 'undefined') window._ar_bisymInhibition = false;
 var _ar_sticks        = [];
 var _ar_sticks_dropOrder = [];
 var _ar_sticks_curIdx = 0;
