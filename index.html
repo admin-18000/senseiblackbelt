@@ -34830,15 +34830,21 @@ function _opto_drawHUD(W, H){
   //   si le texte demande la place (laisse 0.20W de chaque côté pour REC/STOP).
   // ★ Si txt est vide (GEO-2D/3D a sa propre consigne top rectangle), skip le pill
   if (txt){
+    // ★ PORTRAIT (HEAD-UP SCAN) : REC/STOP occupent chacun ~25%W en haut → pilule
+    //   DESCENDUE sous la ligne REC/STOP + largeur réduite à 90%W pour utiliser toute
+    //   la largeur dispo sous les boutons (pas de collision latérale).
+    //   PAYSAGE (tous les autres opto) : pilule à y=0.025H, largeur max 60%W comme avant.
+    var isPortrait = H > W;
     var bh = Math.max(32, H*0.045);
     var annFs = Math.round(bh*0.52);
     ctx.font = 'bold '+annFs+'px "Bebas Neue",sans-serif';
     var pad = 18;
-    var bw = Math.min(W*0.60, ctx.measureText(txt).width + pad*2);
-    var bx = (W - bw) / 2, by = H*0.025;
+    var maxW = isPortrait ? W*0.92 : W*0.60;
+    var byTop = isPortrait ? H*0.085 : H*0.025;
+    var bw = Math.min(maxW, ctx.measureText(txt).width + pad*2);
+    var bx = (W - bw) / 2, by = byTop;
     var rr = bh*0.5;
-    // ★ Spec DCOG uniforme "tout blanc" — couvre TOUS les opto (headup, iso,
-    //   periph, vanish, mot, sp, sac, play, qe, bead, colormove, gonogo, etc.)
+    // ★ Spec DCOG uniforme "tout blanc" — couvre TOUS les opto
     ctx.fillStyle = 'rgba(0,0,0,0.15)';
     _opto_roundRect(ctx, bx, by, bw, bh, rr); ctx.fill();
     ctx.lineWidth = 1.5;
