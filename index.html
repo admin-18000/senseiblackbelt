@@ -36787,11 +36787,21 @@ function _ar_spawnTarget(W, H, now){
     cy = H * p[1];
     // Si holder sticks présent et que la cible tomberait dedans, flipper le côté
     if (_ar_cfg.sticks){
-      var holderLeft = _ar_cfg.crossBody ? (W*0.02) : (W*0.68);
+      // ★ FIX UNILATÉRAL : holderSide (L/R) prime sur crossBody pour positionner le holder.
+      //   Cible ne doit JAMAIS spawner côté sticks (collision visuelle + conflit main).
+      var holderLeft;
+      if (_ar_cfg.holderSide === 'L')      holderLeft = W*0.02;
+      else if (_ar_cfg.holderSide === 'R') holderLeft = W*0.68;
+      else                                 holderLeft = _ar_cfg.crossBody ? (W*0.02) : (W*0.68);
       var holderRight = holderLeft + W*0.30;
       if (cx + r > holderLeft && cx - r < holderRight){
         f = -f;
         cx = W * (0.5 + f*p[0]);
+        // Après flip, vérif qu'on n'est pas retombé dans l'autre bord
+        if (cx + r > holderLeft && cx - r < holderRight){
+          // Force la cible dans la zone centrale libre
+          cx = W * 0.50;
+        }
       }
     }
   }
@@ -37825,7 +37835,10 @@ function _ar_cog_announce(now, W, H){
   // Holder sticks (seulement si sticks activés)
   var holderL = -1, holderR = -1;
   if (_ar_cfg.sticks){
-    holderL = _ar_cfg.crossBody ? W*0.02 : W*0.68;
+    // ★ FIX UNILATÉRAL : holderSide prime sur crossBody (comme _ar_spawnTarget)
+    if (_ar_cfg.holderSide === 'L')      holderL = W*0.02;
+    else if (_ar_cfg.holderSide === 'R') holderL = W*0.68;
+    else                                 holderL = _ar_cfg.crossBody ? W*0.02 : W*0.68;
     holderR = holderL + W*0.30;
   }
   // Construction des bandes disponibles
