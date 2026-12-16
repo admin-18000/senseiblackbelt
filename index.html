@@ -39480,23 +39480,28 @@ function _vma_periodMs(){
   return window._vma_difficulty === 'easy' ? 1600 : window._vma_difficulty === 'med' ? 1200 : 800;
 }
 function _vma_targetRadiusPx(W){
-  // ★ UX trépied (vision à 2-3m) : cibles AGRANDIES x1.6-1.8 pour lisibilité
+  // ★ UX V2 trépied (vision à 2-3m) : cibles RÉÉQUILIBRÉES après feedback terrain
+  //   V1 (0.075/0.055/0.040) → trop grosses avec encadrement PERFECT (saturation)
+  //   V2 (0.055/0.040/0.030) → cible visible sans occuper > 15% hauteur écran
   //   HIT tolérance conservée (×2.0 dans _opto_doHits) → challenge reste temporel
-  return window._vma_difficulty === 'easy' ? W*0.075 : window._vma_difficulty === 'med' ? W*0.055 : W*0.040;
+  return window._vma_difficulty === 'easy' ? W*0.055 : window._vma_difficulty === 'med' ? W*0.040 : W*0.030;
 }
 function _vma_pendulumPos(tMs, W, H){
+  // ★ UX V2 : centre vertical descendu à H*0.58 pour libérer la zone HUD
+  //   SCORE/CHRONO (H*0.27-H*0.33) · plus aucune collision
   var T = _vma_periodMs();
   var phase = (tMs % T) / T;
   var osc = Math.sin(phase * Math.PI * 2);
   var x = W*0.5 + osc * W*0.35;
   var y;
-  if (window._vma_trajectory === 'linear') y = H*0.5;
-  else y = H*0.5 + Math.abs(osc) * H*0.15 - H*0.08;
+  if (window._vma_trajectory === 'linear') y = H*0.58;
+  else y = H*0.58 + Math.abs(osc) * H*0.15 - H*0.08;
   return { x:x, y:y, phase:phase, osc:osc };
 }
 function _vma_targetPos(W, H){
-  if (window._vma_trajectory === 'linear') return { x:W*0.5, y:H*0.5 };
-  else return { x:W*0.5, y:H*0.5 - H*0.08 };
+  // ★ UX V2 : cible descendue à H*0.58 (sous HUD)
+  if (window._vma_trajectory === 'linear') return { x:W*0.5, y:H*0.58 };
+  else return { x:W*0.5, y:H*0.58 - H*0.08 };
 }
 function _vma_timeToTarget(tMs){
   var T = _vma_periodMs();
@@ -39589,17 +39594,17 @@ function _opto_drawVma(W, H){
     }
   }
 
-  // ═════ 2. TRAJECTOIRE GUIDE (pointillés discrets) ═════
+  // ═════ 2. TRAJECTOIRE GUIDE (pointillés discrets, alignés sur H*0.58) ═════
   ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
   ctx.setLineDash([6, 10]);
   if (window._vma_trajectory === 'linear'){
-    ctx.beginPath(); ctx.moveTo(W*0.15, H*0.5); ctx.lineTo(W*0.85, H*0.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W*0.15, H*0.58); ctx.lineTo(W*0.85, H*0.58); ctx.stroke();
   } else {
     ctx.beginPath();
     for (var i=0; i<=40; i++){
       var osc = -1 + (i/20);
       var gx = W*0.5 + osc * W*0.35;
-      var gy = H*0.5 + Math.abs(osc) * H*0.15 - H*0.08;
+      var gy = H*0.58 + Math.abs(osc) * H*0.15 - H*0.08;
       if (i===0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
     }
     ctx.stroke();
@@ -39618,7 +39623,8 @@ function _opto_drawVma(W, H){
     ctx.beginPath(); ctx.arc(W*0.5, 4, 6, 0, Math.PI*2); ctx.fill();
   } else {
     // Translation horizontale : rail au-dessus + chariot + connecteur vertical
-    var railY = H*0.38;
+    // ★ V2 : railY descendu à H*0.46 (suit descente cible à H*0.58)
+    var railY = H*0.46;
     // Rail principal (ligne horizontale blanche)
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
     ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
@@ -39628,63 +39634,59 @@ function _opto_drawVma(W, H){
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.fillRect(W*0.12 - 3, railY - 10, 6, 10);
     ctx.fillRect(W*0.88 - 3, railY - 10, 6, 10);
-    // Chariot trapézoïdal sur le rail (position pendule)
+    // ★ V2 : chariot = carré simple + 2 petites "roues" rondes (lisible et net)
+    var chW = 22, chH = 10;
     ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.fillRect(p.x - chW/2, railY - chH, chW, chH);
+    // Roues
     ctx.beginPath();
-    ctx.moveTo(p.x - 12, railY);
-    ctx.lineTo(p.x + 12, railY);
-    ctx.lineTo(p.x + 8, railY + 9);
-    ctx.lineTo(p.x - 8, railY + 9);
-    ctx.closePath();
+    ctx.arc(p.x - chW*0.3, railY + 2, 3.5, 0, Math.PI*2);
+    ctx.arc(p.x + chW*0.3, railY + 2, 3.5, 0, Math.PI*2);
     ctx.fill();
     // Connecteur vertical chariot → pendule
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(p.x, railY + 9);
-    ctx.lineTo(p.x, p.y - Math.min(W,H)*0.028);
+    ctx.moveTo(p.x, railY);
+    ctx.lineTo(p.x, p.y - Math.min(W,H)*0.034);
     ctx.stroke();
   }
 
-  // ═════ 4. CIBLE (halo + anneau + croix + encadrement PERFECT) ═════
-  // Halo externe pulsant (toujours visible)
-  var pulse = 0.4 + 0.3 * Math.sin(now * 0.004);
-  ctx.strokeStyle = 'rgba(45,198,83,' + (0.25 + pulse*0.15).toFixed(2) + ')';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad*1.35, 0, Math.PI*2); ctx.stroke();
-  // Anneau principal (couleur change selon fenêtre temporelle)
+  // ═════ 4. CIBLE (V2 épurée : anneau principal + croix + encadrement PERFECT subtil) ═════
+  // ★ V2 : halo externe SUPPRIMÉ (redondant), ring jaune seulement si glow>0.3
+  // Anneau principal (couleur + épaisseur change selon fenêtre temporelle)
   ctx.shadowColor = '#2dc653'; ctx.shadowBlur = 10 + glow * 30;
   ctx.strokeStyle = inPerfect ? '#ffffff' : (inGood ? '#aef5c3' : '#2dc653');
-  ctx.lineWidth = inPerfect ? 7 : 5;
+  ctx.lineWidth = inPerfect ? 6 : 4;
   ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad, 0, Math.PI*2); ctx.stroke();
   ctx.shadowBlur = 0;
-  // Croix centrale (point de visée)
+  // Croix centrale (point de visée, toujours)
   ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(tgt.x - rad*0.35, tgt.y); ctx.lineTo(tgt.x + rad*0.35, tgt.y);
   ctx.moveTo(tgt.x, tgt.y - rad*0.35); ctx.lineTo(tgt.x, tgt.y + rad*0.35);
   ctx.stroke();
-  // Ring intérieur sur approche (jaune, glow)
-  if (glow > 0.1){
-    ctx.strokeStyle = 'rgba(245,197,24,' + glow.toFixed(2) + ')'; ctx.lineWidth = 3;
+  // Ring intérieur jaune sur approche imminente (glow > 0.3, zone proche du tir)
+  if (glow > 0.3){
+    ctx.strokeStyle = 'rgba(245,197,24,' + glow.toFixed(2) + ')'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad*0.6, 0, Math.PI*2); ctx.stroke();
   }
-  // Encadrement PERFECT (visible QUAND pendule dans fenêtre ±80ms)
+  // Encadrement PERFECT (V2 : subtil, r×1.35 au lieu de r×1.8, trait fin 2px)
   if (inPerfect){
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 18;
-    ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad*1.8, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad*1.35, 0, Math.PI*2); ctx.stroke();
     ctx.shadowBlur = 0;
   }
 
-  // ═════ 5. PENDULE (gradient radial + solide + bord) ═════
-  var pR = Math.min(W,H)*0.028;
-  // Halo radial (gradient orange)
-  var grad = ctx.createRadialGradient(p.x, p.y, pR*0.3, p.x, p.y, pR*2.2);
+  // ═════ 5. PENDULE V2 (boule agrandie +21% pour ratio naturel vs cible) ═════
+  var pR = Math.min(W,H)*0.034;  // V1: 0.028 → V2: 0.034 (~60% diamètre cible)
+  // Halo radial (gradient orange, élargi proportionnellement)
+  var grad = ctx.createRadialGradient(p.x, p.y, pR*0.3, p.x, p.y, pR*2.0);
   grad.addColorStop(0, 'rgba(255,107,53,0.45)');
   grad.addColorStop(0.5, 'rgba(255,107,53,0.18)');
   grad.addColorStop(1, 'rgba(255,107,53,0)');
   ctx.fillStyle = grad;
-  ctx.beginPath(); ctx.arc(p.x, p.y, pR*2.2, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(p.x, p.y, pR*2.0, 0, Math.PI*2); ctx.fill();
   // Boule solide
   ctx.shadowColor = '#ff6b35'; ctx.shadowBlur = 22;
   ctx.fillStyle = '#ff6b35';
