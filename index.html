@@ -39634,21 +39634,26 @@ function _opto_drawVma(W, H){
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.fillRect(W*0.12 - 3, railY - 10, 6, 10);
     ctx.fillRect(W*0.88 - 3, railY - 10, 6, 10);
-    // ★ V2 : chariot = carré simple + 2 petites "roues" rondes (lisible et net)
-    var chW = 22, chH = 10;
+    // ★ V3 : chariot PROPORTIONNEL à la largeur écran (lisible à 3m trépied)
+    //   V2 fixe 22×10px (~0.9% W) → V3 W×0.018 × W×0.008 (~1.8% W, scale avec écran)
+    var chW = Math.max(26, W*0.018);
+    var chH = Math.max(11, W*0.008);
+    var wR = Math.max(4, W*0.0035);  // roues proportionnelles
     ctx.fillStyle = 'rgba(255,255,255,0.95)';
     ctx.fillRect(p.x - chW/2, railY - chH, chW, chH);
-    // Roues
+    // Roues proportionnelles
     ctx.beginPath();
-    ctx.arc(p.x - chW*0.3, railY + 2, 3.5, 0, Math.PI*2);
-    ctx.arc(p.x + chW*0.3, railY + 2, 3.5, 0, Math.PI*2);
+    ctx.arc(p.x - chW*0.3, railY + wR*0.6, wR, 0, Math.PI*2);
+    ctx.arc(p.x + chW*0.3, railY + wR*0.6, wR, 0, Math.PI*2);
     ctx.fill();
-    // Connecteur vertical chariot → pendule
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+    // Connecteur vertical chariot → pendule (V3 : 3px au lieu de 2px, ancrage visuel renforcé)
+    ctx.strokeStyle = 'rgba(255,255,255,0.90)'; ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 3;
     ctx.beginPath();
     ctx.moveTo(p.x, railY);
     ctx.lineTo(p.x, p.y - Math.min(W,H)*0.034);
     ctx.stroke();
+    ctx.shadowBlur = 0;
   }
 
   // ═════ 4. CIBLE (V2 épurée : anneau principal + croix + encadrement PERFECT subtil) ═════
