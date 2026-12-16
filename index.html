@@ -42800,14 +42800,24 @@ var _OPTO_GEO_2D_SHAPES = [
   { k:'trap',    fr:'TRAPÈZE',         en:'TRAPEZOID' },
   { k:'penta',   fr:'PENTAGONE',       en:'PENTAGON' },
   { k:'hexa',    fr:'HEXAGONE',        en:'HEXAGON' },
-  { k:'octa',    fr:'OCTOGONE',        en:'OCTAGON' }
+  { k:'octa',    fr:'OCTOGONE',        en:'OCTAGON' },
+  // ★ V2 · 4 formes éligibles ajoutées (propagation auto dans AR-41→52, AR-65→67)
+  { k:'star',    fr:'ÉTOILE',          en:'STAR' },
+  { k:'cross',   fr:'CROIX',           en:'CROSS' },
+  { k:'ellipse', fr:'ELLIPSE',         en:'ELLIPSE' },
+  { k:'arrow',   fr:'FLÈCHE',          en:'ARROW' }
 ];
 var _OPTO_GEO_3D_SHAPES = [
   { k:'tetra',  fr:'TÉTRAÈDRE',   en:'TETRAHEDRON' },
   { k:'cube',   fr:'CUBE',        en:'CUBE' },
   { k:'octa3d', fr:'OCTAÈDRE',    en:'OCTAHEDRON' },
   { k:'dodeca', fr:'DODÉCAÈDRE',  en:'DODECAHEDRON' },
-  { k:'icosa',  fr:'ICOSAÈDRE',   en:'ICOSAHEDRON' }
+  { k:'icosa',  fr:'ICOSAÈDRE',   en:'ICOSAHEDRON' },
+  // ★ V2 · 4 solides éligibles ajoutés (propagation auto dans AR-43,44,47,48,51,52, AR-68→70)
+  { k:'sphere', fr:'SPHÈRE',      en:'SPHERE' },
+  { k:'cyl',    fr:'CYLINDRE',    en:'CYLINDER' },
+  { k:'cone3d', fr:'CÔNE',        en:'CONE' },
+  { k:'pyr',    fr:'PYRAMIDE',    en:'PYRAMID' }
 ];
 
 // Vertices / edges des 5 solides de Platon (coords NORMALISÉES sur sphère unité).
@@ -42819,6 +42829,9 @@ var _OPTO_GEO_CUBE_V = (function(){ var m=Math.sqrt(3); return [[-1,-1,-1],[1,-1
 var _OPTO_GEO_CUBE_E = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
 var _OPTO_GEO_OCTA3D_V = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 var _OPTO_GEO_OCTA3D_E = [[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[2,5],[3,4],[3,5]];
+// ★ V2 · PYRAMIDE base carrée · 4 base + 1 apex, normalisée sur √3 (comme cube/tetra)
+var _OPTO_GEO_PYR_V = (function(){ var m=Math.sqrt(3); return [[1,1,0.6],[-1,1,0.6],[-1,-1,0.6],[1,-1,0.6],[0,0,-1.5]].map(function(v){ return [v[0]/m, v[1]/m, v[2]/m]; }); })();
+var _OPTO_GEO_PYR_F = [[3,2,1,0],[0,1,4],[1,2,4],[2,3,4],[3,0,4]];
 var _OPTO_GEO_DODECA_V, _OPTO_GEO_DODECA_E, _OPTO_GEO_ICOSA_V, _OPTO_GEO_ICOSA_E;
 // ★ FACES (indices de vertices) pour chaque polyèdre — utilisées pour le rendu B
 //   (faces remplies avec tri par profondeur z + ombrage selon orientation).
@@ -42876,7 +42889,11 @@ var _OPTO_GEO_COLORS = {
   circle:'#f5c518',  square:'#e63946',  rect:'#64b4ff',   triEq:'#22c55e',
   triRect:'#f97316', rhombus:'#9f64e6', trap:'#06b6d4',   penta:'#ec4899',
   hexa:'#84cc16',    octa:'#14b8a6',
-  tetra:'#f5c518',   cube:'#e63946',    octa3d:'#64b4ff', dodeca:'#9f64e6', icosa:'#22c55e'
+  // ★ V2 · 4 nouvelles formes 2D éligibles (reconnaissance <300ms, vocab universel)
+  star:'#fbbf24',    cross:'#ef4444',   ellipse:'#38bdf8', arrow:'#a855f7',
+  tetra:'#f5c518',   cube:'#e63946',    octa3d:'#64b4ff', dodeca:'#9f64e6', icosa:'#22c55e',
+  // ★ V2 · 4 nouveaux solides 3D éligibles (quotidien + cohérence écosystème SENSEI)
+  sphere:'#fb923c',  cyl:'#06b6d4',     cone3d:'#f97316', pyr:'#ec4899'
 };
 
 /* Layout "TDR Reaction-like" — HUD score/chrono retiré en bas (voir _opto_drawHUD)
@@ -42959,6 +42976,47 @@ function _opto_geo_draw2DShape(ctx, cx, cy, r, kind){
     case 'penta':   _opto_geo_regPoly(p, cx, cy, r, 5, -Math.PI/2); break;
     case 'hexa':    _opto_geo_regPoly(p, cx, cy, r, 6, 0); break;
     case 'octa':    _opto_geo_regPoly(p, cx, cy, r, 8, Math.PI/8); break;
+    // ★ V2 · ÉTOILE (pentagramme 5 branches) — rOut=r, rIn=r*0.42
+    case 'star': {
+      var rIn = r*0.42;
+      for (var si=0; si<10; si++){
+        var sa = -Math.PI/2 + si*Math.PI/5;
+        var sr = (si%2===0) ? r : rIn;
+        var sx = cx + Math.cos(sa)*sr, sy = cy + Math.sin(sa)*sr;
+        if (si===0) p.moveTo(sx, sy); else p.lineTo(sx, sy);
+      }
+      p.closePath();
+      break;
+    }
+    // ★ V2 · CROIX (+) — bras verticaux + horizontaux, 12 points
+    case 'cross': {
+      var a = r*0.32, b = r;
+      p.moveTo(cx-a, cy-b); p.lineTo(cx+a, cy-b);
+      p.lineTo(cx+a, cy-a); p.lineTo(cx+b, cy-a);
+      p.lineTo(cx+b, cy+a); p.lineTo(cx+a, cy+a);
+      p.lineTo(cx+a, cy+b); p.lineTo(cx-a, cy+b);
+      p.lineTo(cx-a, cy+a); p.lineTo(cx-b, cy+a);
+      p.lineTo(cx-b, cy-a); p.lineTo(cx-a, cy-a);
+      p.closePath();
+      break;
+    }
+    // ★ V2 · ELLIPSE — ratio 1.6:1 (distinct du cercle)
+    case 'ellipse':
+      p.ellipse(cx, cy, r*1.1, r*0.68, 0, 0, Math.PI*2);
+      break;
+    // ★ V2 · FLÈCHE horizontale → — shaft + tête triangulaire
+    case 'arrow': {
+      var shaftH = r*0.42, shaftL = r*1.15, headW = r*0.72, headL = r*0.58;
+      p.moveTo(cx-shaftL*0.5, cy-shaftH*0.5);
+      p.lineTo(cx+shaftL*0.5-headL, cy-shaftH*0.5);
+      p.lineTo(cx+shaftL*0.5-headL, cy-headW*0.5);
+      p.lineTo(cx+shaftL*0.5, cy);
+      p.lineTo(cx+shaftL*0.5-headL, cy+headW*0.5);
+      p.lineTo(cx+shaftL*0.5-headL, cy+shaftH*0.5);
+      p.lineTo(cx-shaftL*0.5, cy+shaftH*0.5);
+      p.closePath();
+      break;
+    }
   }
   ctx.fill(p); ctx.stroke(p);
   ctx.restore();
@@ -42973,7 +43031,72 @@ function _opto_geo_proj(v, rot, cx, cy, scale){
   var x2 = x, y2 = y*cx2 + z*sx2;
   return { x: cx + x2*scale, y: cy + y2*scale, z: -y*sx2 + z*cx2 };
 }
+// ★ V2 · Dessin des solides de révolution (sphère, cylindre, cône)
+//   Non-polyédriques : cercles et ellipses directs + ombrage simple.
+//   Même esthétique que les polyèdres : contour blanc épais + couleur solide.
+function _opto_geo_drawRevolution(ctx, cx, cy, r, kind, rot){
+  var col = _OPTO_GEO_COLORS[kind] || '#ffffff';
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 10;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = Math.max(2, r*0.08);
+  if (kind === 'sphere'){
+    // Sphère : disque rempli + équateur + méridien (ellipses croisées)
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.95, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    // Équateur (ellipse horizontale)
+    ctx.lineWidth = Math.max(1.5, r*0.045);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.ellipse(cx, cy, r*0.95, r*0.28, 0, 0, Math.PI*2); ctx.stroke();
+    // Méridien (ellipse verticale)
+    ctx.beginPath(); ctx.ellipse(cx, cy, r*0.28, r*0.95, 0, 0, Math.PI*2); ctx.stroke();
+  } else if (kind === 'cyl'){
+    // Cylindre : corps rectangulaire + ellipses haut/bas
+    var rx = r*0.65, ry = r*0.22, hh = r*0.75;
+    ctx.fillStyle = col;
+    // Corps latéral (rectangle)
+    ctx.beginPath();
+    ctx.moveTo(cx-rx, cy-hh); ctx.lineTo(cx+rx, cy-hh);
+    ctx.lineTo(cx+rx, cy+hh); ctx.lineTo(cx-rx, cy+hh);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Ellipse du haut (pleine)
+    ctx.beginPath(); ctx.ellipse(cx, cy-hh, rx, ry, 0, 0, Math.PI*2);
+    ctx.fillStyle = _opto_geo_mixColor(col, 0.15); ctx.fill(); ctx.stroke();
+    // Ellipse du bas (demi avant visible)
+    ctx.beginPath(); ctx.ellipse(cx, cy+hh, rx, ry, 0, 0, Math.PI); ctx.stroke();
+    // Ellipse du bas (demi arrière pointillé)
+    ctx.save(); ctx.setLineDash([Math.max(2,r*0.03), Math.max(3,r*0.04)]);
+    ctx.beginPath(); ctx.ellipse(cx, cy+hh, rx, ry, 0, Math.PI, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  } else if (kind === 'cone3d'){
+    // Cône : apex en haut + base ellipse
+    var rx = r*0.72, ry = r*0.22, hh = r*0.95;
+    var apexY = cy - hh*0.55, baseY = cy + hh*0.45;
+    ctx.fillStyle = col;
+    // Corps : triangle (apex → 2 points extrêmes base)
+    ctx.beginPath();
+    ctx.moveTo(cx, apexY);
+    ctx.lineTo(cx-rx, baseY);
+    ctx.lineTo(cx+rx, baseY);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Demi-ellipse avant (base visible)
+    ctx.beginPath(); ctx.ellipse(cx, baseY, rx, ry, 0, 0, Math.PI); ctx.stroke();
+    // Demi-ellipse arrière pointillée
+    ctx.save(); ctx.setLineDash([Math.max(2,r*0.03), Math.max(3,r*0.04)]);
+    ctx.beginPath(); ctx.ellipse(cx, baseY, rx, ry, 0, Math.PI, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 function _opto_geo_draw3DSolid(ctx, cx, cy, r, kind, rot){
+  // ★ V2 · 3 solides de révolution (sphère, cylindre, cône) dessinés DIRECTEMENT
+  //   (non-polyédriques, pas de tri V/F). Traités AVANT le switch V/F.
+  if (kind === 'sphere' || kind === 'cyl' || kind === 'cone3d'){
+    _opto_geo_drawRevolution(ctx, cx, cy, r, kind, rot);
+    return;
+  }
   // ★ RENDU "FACES REMPLIES" avec tri par profondeur z + ombrage selon orientation
   //   (face avant = couleur pleine · face arrière = plus sombre). Contour blanc
   //   épais pour marquer les arêtes. Zéro halo de fond (effet 3D préservé).
@@ -42984,6 +43107,7 @@ function _opto_geo_draw3DSolid(ctx, cx, cy, r, kind, rot){
     case 'octa3d': V=_OPTO_GEO_OCTA3D_V; F=_OPTO_GEO_OCTA3D_F; break;
     case 'dodeca': V=_OPTO_GEO_DODECA_V; F=_OPTO_GEO_DODECA_F; break;
     case 'icosa':  V=_OPTO_GEO_ICOSA_V;  F=_OPTO_GEO_ICOSA_F;  break;
+    case 'pyr':    V=_OPTO_GEO_PYR_V;    F=_OPTO_GEO_PYR_F;    break;
     default: return;
   }
   var col = _OPTO_GEO_COLORS[kind] || '#ffffff';
@@ -43233,14 +43357,24 @@ var _OPTO_GEO_2D_EDU = {
   trap:    { fr:'2 côtés parallèles',              en:'2 parallel sides' },
   penta:   { fr:'5 côtés · 5 sommets',             en:'5 sides · 5 vertices' },
   hexa:    { fr:'6 côtés · pavage naturel',        en:'6 sides · natural tiling' },
-  octa:    { fr:'8 côtés · stop signs',            en:'8 sides · stop signs' }
+  octa:    { fr:'8 côtés · stop signs',            en:'8 sides · stop signs' },
+  // ★ V2 · 4 formes 2D ajoutées
+  star:    { fr:'5 branches · pentagramme',        en:'5 points · pentagram' },
+  cross:   { fr:'2 bras perpendiculaires',         en:'2 perpendicular arms' },
+  ellipse: { fr:'ovale · 2 foyers',                en:'oval · 2 foci' },
+  arrow:   { fr:'direction · corps + tête',        en:'direction · shaft + head' }
 };
 var _OPTO_GEO_3D_EDU = {
   tetra:  { fr:'4 faces triangulaires · 4 sommets · 6 arêtes',   en:'4 triangle faces · 4 vertices · 6 edges' },
   cube:   { fr:'6 faces carrées · 8 sommets · 12 arêtes',        en:'6 square faces · 8 vertices · 12 edges' },
   octa3d: { fr:'8 faces triangulaires · 6 sommets · 12 arêtes',  en:'8 triangle faces · 6 vertices · 12 edges' },
   dodeca: { fr:'12 faces pentagonales · 20 sommets · 30 arêtes', en:'12 pentagon faces · 20 vertices · 30 edges' },
-  icosa:  { fr:'20 faces triangulaires · 12 sommets · 30 arêtes',en:'20 triangle faces · 12 vertices · 30 edges' }
+  icosa:  { fr:'20 faces triangulaires · 12 sommets · 30 arêtes',en:'20 triangle faces · 12 vertices · 30 edges' },
+  // ★ V2 · 4 solides 3D ajoutés
+  sphere: { fr:'révolution d\'un cercle · 0 arête',             en:'circle revolution · 0 edges' },
+  cyl:    { fr:'2 disques + 1 surface latérale',                en:'2 disks + 1 lateral surface' },
+  cone3d: { fr:'1 apex + 1 base circulaire',                    en:'1 apex + 1 circular base' },
+  pyr:    { fr:'base carrée + 4 faces triangulaires',           en:'square base + 4 triangle faces' }
 };
 
 /* Rempli les listes déroulables du glossaire (icône canvas + nom + propriété). */
