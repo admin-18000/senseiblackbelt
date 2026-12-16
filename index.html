@@ -31970,6 +31970,10 @@ function _drsw_genStimulus(){
   }
   _drsw_stimulusTs = Date.now();
   _drsw_prevWrist = {};   // reset vélocité pour éviter faux hit
+  // ★ V3 · reset flags hit sur les 2 cibles réponse → réapparition avec nouveau stimulus
+  if (_drsw_targets && _drsw_targets.length){
+    for (var i=0; i<_drsw_targets.length; i++){ _drsw_targets[i].hit = false; _drsw_targets[i].wrongHit = false; }
+  }
 }
 /* ─── Vérifie si une cible (OUI/NON) correspond à la bonne réponse ─── */
 function _drsw_isCorrect(targetValue){
@@ -32096,6 +32100,9 @@ function _drsw_drawRuleBanner(ctx, W, H){
 function _drsw_drawTargets(ctx, W, H){
   var now = Date.now();
   _drsw_targets.forEach(function(t){
+    // ★ V3 · skip cibles touchées (pattern filter TDRC/AR/DQT)
+    //   cible touchée disparaît jusqu'au prochain stimulus (reset dans _drsw_genStimulus)
+    if (t.hit || t.wrongHit) return;
     var pulse = 1 + 0.08 * Math.sin(now / 160);
     var R = t.r * pulse;
     ctx.save();
@@ -32173,6 +32180,9 @@ function _drsw_analyzePose(poses){
       _drsw_qSinceSwitch++;
       if (isGood){
         // ✓ Bonne réponse — pattern _tdr_flashHit EXACT
+        // ★ V3 · pattern AR/TDR/TDRC/DQT : bon HIT = cible disparaît immédiatement
+        //   (reset t.hit=false dans _drsw_genStimulus avant prochain stimulus)
+        t.hit = true; t.hitTime = nowMs;
         for (var pi = 0; pi < 12; pi++){
           var angle = (pi/12) * Math.PI * 2;
           var speed = 2.5 + Math.random()*3;
@@ -32767,6 +32777,9 @@ function _dqa_drawTextStim(ctx, W, H, txt, color, sizeRatio){
 function _dqa_drawTargets(ctx, W, H){
   var now = Date.now();
   _dqa_targets.forEach(function(t){
+    // ★ V3 · skip cibles touchées (pattern filter TDRC/AR/DQT)
+    //   cible touchée disparaît jusqu'au prochain stimulus (reset dans _dqa_nextQuestion)
+    if (t.hit || t.wrongHit) return;
     var pulse = 1 + 0.07 * Math.sin(now / 170);
     var R = t.r * pulse;
     ctx.save();
@@ -32834,6 +32847,9 @@ function _dqa_analyzePose(poses){
       if (dot <= 0) return;
       var isGood = (t.label === _dqa_curQuestion.correct);
       if (isGood){
+        // ★ V3 · pattern AR/TDR/TDRC/DQT : bon HIT = cible disparaît immédiatement
+        //   (reset t.hit=false dans _dqa_nextQuestion avant prochaine question)
+        t.hit = true; t.hitTime = nowMs;
         for (var pi = 0; pi < 12; pi++){
           var angle = (pi/12) * Math.PI * 2;
           var speed = 2.5 + Math.random()*3;
@@ -43204,6 +43220,9 @@ function _opto_analyzeGeo(poses){
       if (typeof _td_beep === 'function') _td_beep(rtMs < 1000 ? 1760 : 1200, 0.05, 0.12);
       if (navigator.vibrate) navigator.vibrate(25);
       _opto_geo_lastResult = 'hit';
+      // ★ V3 · pattern AR/TDR/TDRC/DQT : bon HIT = cible disparaît immédiatement
+      //   FX "+15 · 0.84s" continue de flotter depuis (t.x, t.y) grâce à _opto_geo_fx
+      t.hit = true; t.hitTime = now;
     } else {
       // NO-GO (mauvaise forme) tapée → faux positif, −5 (inhibition échouée)
       _opto_miss++; _opto_geo_wrong++; _opto_score = Math.max(0, _opto_score - 5);
@@ -43281,6 +43300,8 @@ function _opto_drawGeo(W, H){
   }
   for (var i=0; i<_opto_geo_pool.length; i++){
     var t = _opto_geo_pool[i];
+    // ★ V3 · skip cibles touchées (pattern filter TDRC/AR/DQT)
+    if (t.hit || t.wrongHit) continue;
     if (_opto_geo_kind === '2d') _opto_geo_draw2DShape(ctx, t.x, t.y, t.r*0.95, t.shape.k);
     else _opto_geo_draw3DSolid(ctx, t.x, t.y, t.r*0.85, t.shape.k, _opto_geo_rot);
   }
