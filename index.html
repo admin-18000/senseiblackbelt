@@ -39480,7 +39480,9 @@ function _vma_periodMs(){
   return window._vma_difficulty === 'easy' ? 1600 : window._vma_difficulty === 'med' ? 1200 : 800;
 }
 function _vma_targetRadiusPx(W){
-  return window._vma_difficulty === 'easy' ? W*0.045 : window._vma_difficulty === 'med' ? W*0.032 : W*0.022;
+  // ★ UX trépied (vision à 2-3m) : cibles AGRANDIES x1.6-1.8 pour lisibilité
+  //   HIT tolérance conservée (×2.0 dans _opto_doHits) → challenge reste temporel
+  return window._vma_difficulty === 'easy' ? W*0.075 : window._vma_difficulty === 'med' ? W*0.055 : W*0.040;
 }
 function _vma_pendulumPos(tMs, W, H){
   var T = _vma_periodMs();
@@ -39553,17 +39555,43 @@ function _opto_analyzeVma(poses){
 }
 
 function _opto_drawVma(W, H){
+  /* ═══════════════════════════════════════════════════════════════════════
+     UX PARFAITE · trépied vision 2-3m
+     ──────────────────────────────────────────────────────────────────────
+     1. Flash plein écran léger sur PERFECT récent (<220ms)
+     2. Trajectoire guide (ligne pointillée discrète)
+     3. FICELLE/RAIL toujours visible (ARC = pivot haut, LINÉAIRE = rail horizontal)
+     4. CIBLE : halo externe pulsant + anneau principal + croix visée + encadrement PERFECT
+     5. PENDULE : gradient radial + solide + bord blanc (lisible à 3m)
+     6. BARRE DE PHASE : W*0.90 × H*0.022 avec zones PERFECT (vert) + GOOD (jaune) matérialisées
+     7. FX FEEDBACK (PERFECT / GOOD / MISS) texte agrandi
+     ═══════════════════════════════════════════════════════════════════════ */
   var ctx = _opto_ctx, en = (window._lang === 'en'), now = Date.now();
   if (!_opto_vma_startTs) _opto_vma_reset();
   var tMs = now - _opto_vma_startTs;
   var tgt = _vma_targetPos(W, H);
   var rad = _vma_targetRadiusPx(W);
   var ttt = _vma_timeToTarget(tMs);
+  var T = _vma_periodMs();
+  var inPerfect = ttt < 80;
+  var inGood = ttt < 180;
   var glow = Math.max(0, 1 - ttt/300);
+  var p = _vma_pendulumPos(tMs, W, H);
   ctx.save();
-  // Trajectoire guide (ligne pointillée discrète)
-  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
-  ctx.setLineDash([4, 8]);
+
+  // ═════ 1. FLASH PLEIN ÉCRAN sur PERFECT récent (<220ms) ═════
+  var lastFx = _opto_vma_fx[_opto_vma_fx.length - 1];
+  if (lastFx && lastFx.txt.indexOf('PERFECT') === 0){
+    var fxAge = now - lastFx.born;
+    if (fxAge < 220){
+      ctx.fillStyle = 'rgba(45,198,83,' + (0.12 * (1 - fxAge/220)).toFixed(3) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // ═════ 2. TRAJECTOIRE GUIDE (pointillés discrets) ═════
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
+  ctx.setLineDash([6, 10]);
   if (window._vma_trajectory === 'linear'){
     ctx.beginPath(); ctx.moveTo(W*0.15, H*0.5); ctx.lineTo(W*0.85, H*0.5); ctx.stroke();
   } else {
@@ -39577,45 +39605,170 @@ function _opto_drawVma(W, H){
     ctx.stroke();
   }
   ctx.setLineDash([]);
-  // Cible (anneau vert pulsant à l'approche)
-  ctx.shadowColor = '#2dc653'; ctx.shadowBlur = 8 + glow * 25;
-  ctx.strokeStyle = '#2dc653'; ctx.lineWidth = 4;
+
+  // ═════ 3. FICELLE / RAIL (TOUJOURS VISIBLE dans les 2 modes) ═════
+  if (window._vma_trajectory === 'arc'){
+    // Pendule de Foucault : ficelle verticale depuis pivot haut (W*0.5, 0)
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
+    ctx.beginPath(); ctx.moveTo(W*0.5, 0); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.shadowBlur = 0;
+    // Pivot marker (petit rond blanc en haut)
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath(); ctx.arc(W*0.5, 4, 6, 0, Math.PI*2); ctx.fill();
+  } else {
+    // Translation horizontale : rail au-dessus + chariot + connecteur vertical
+    var railY = H*0.38;
+    // Rail principal (ligne horizontale blanche)
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
+    ctx.beginPath(); ctx.moveTo(W*0.12, railY); ctx.lineTo(W*0.88, railY); ctx.stroke();
+    ctx.shadowBlur = 0;
+    // Supports gauche/droite (petits traits verticaux)
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(W*0.12 - 3, railY - 10, 6, 10);
+    ctx.fillRect(W*0.88 - 3, railY - 10, 6, 10);
+    // Chariot trapézoïdal sur le rail (position pendule)
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.moveTo(p.x - 12, railY);
+    ctx.lineTo(p.x + 12, railY);
+    ctx.lineTo(p.x + 8, railY + 9);
+    ctx.lineTo(p.x - 8, railY + 9);
+    ctx.closePath();
+    ctx.fill();
+    // Connecteur vertical chariot → pendule
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.x, railY + 9);
+    ctx.lineTo(p.x, p.y - Math.min(W,H)*0.028);
+    ctx.stroke();
+  }
+
+  // ═════ 4. CIBLE (halo + anneau + croix + encadrement PERFECT) ═════
+  // Halo externe pulsant (toujours visible)
+  var pulse = 0.4 + 0.3 * Math.sin(now * 0.004);
+  ctx.strokeStyle = 'rgba(45,198,83,' + (0.25 + pulse*0.15).toFixed(2) + ')';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad*1.35, 0, Math.PI*2); ctx.stroke();
+  // Anneau principal (couleur change selon fenêtre temporelle)
+  ctx.shadowColor = '#2dc653'; ctx.shadowBlur = 10 + glow * 30;
+  ctx.strokeStyle = inPerfect ? '#ffffff' : (inGood ? '#aef5c3' : '#2dc653');
+  ctx.lineWidth = inPerfect ? 7 : 5;
   ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad, 0, Math.PI*2); ctx.stroke();
   ctx.shadowBlur = 0;
+  // Croix centrale (point de visée)
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(tgt.x - rad*0.35, tgt.y); ctx.lineTo(tgt.x + rad*0.35, tgt.y);
+  ctx.moveTo(tgt.x, tgt.y - rad*0.35); ctx.lineTo(tgt.x, tgt.y + rad*0.35);
+  ctx.stroke();
+  // Ring intérieur sur approche (jaune, glow)
   if (glow > 0.1){
-    ctx.strokeStyle = 'rgba(245,197,24,' + glow.toFixed(2) + ')'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad*0.55, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(245,197,24,' + glow.toFixed(2) + ')'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad*0.6, 0, Math.PI*2); ctx.stroke();
   }
-  // Pendule
-  var p = _vma_pendulumPos(tMs, W, H);
-  var pR = Math.min(W,H)*0.025;
-  ctx.shadowColor = '#ff6b35'; ctx.shadowBlur = 14;
+  // Encadrement PERFECT (visible QUAND pendule dans fenêtre ±80ms)
+  if (inPerfect){
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad*1.8, 0, Math.PI*2); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // ═════ 5. PENDULE (gradient radial + solide + bord) ═════
+  var pR = Math.min(W,H)*0.028;
+  // Halo radial (gradient orange)
+  var grad = ctx.createRadialGradient(p.x, p.y, pR*0.3, p.x, p.y, pR*2.2);
+  grad.addColorStop(0, 'rgba(255,107,53,0.45)');
+  grad.addColorStop(0.5, 'rgba(255,107,53,0.18)');
+  grad.addColorStop(1, 'rgba(255,107,53,0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(p.x, p.y, pR*2.2, 0, Math.PI*2); ctx.fill();
+  // Boule solide
+  ctx.shadowColor = '#ff6b35'; ctx.shadowBlur = 22;
   ctx.fillStyle = '#ff6b35';
   ctx.beginPath(); ctx.arc(p.x, p.y, pR, 0, Math.PI*2); ctx.fill();
+  // Bord blanc fin
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(p.x, p.y, pR, 0, Math.PI*2); ctx.stroke();
   ctx.shadowBlur = 0;
-  // Ficelle du haut
-  ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(W*0.5, 0); ctx.lineTo(p.x, p.y); ctx.stroke();
-  // Barre de phase + marqueurs de passage
-  var bw = W*0.6, bx = (W-bw)/2, by = H*0.095, bh = 5;
-  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(bx, by, bw, bh);
+
+  // ═════ 6. BARRE DE PHASE (W*0.90 × H*0.022, zones PERFECT/GOOD matérialisées) ═════
+  var bw = W*0.90, bx = (W-bw)/2;
+  // Position : sous consigne banner (fin H*0.07 landscape, H*0.13 portrait)
+  //   et au-dessus HUD SCORE/CHRONO (début H*0.27). Gap sûr pour les 2.
+  var by = H*0.155, bh = Math.max(14, H*0.022);
+  var rr = bh*0.5;
+  // Fond translucide
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  _opto_roundRect(ctx, bx, by, bw, bh, rr); ctx.fill();
+  // Zones GOOD (jaune pâle, ±180ms) aux 2 passages (phases 0 et 0.5)
+  var perfectFrac = Math.min(0.08, 80 / T);
+  var goodFrac = Math.min(0.18, 180 / T);
+  ctx.fillStyle = 'rgba(245,197,24,0.28)';
+  [0, 0.5].forEach(function(ph){
+    var cx = bx + bw * ph;
+    var hw = bw * goodFrac;
+    var x0 = Math.max(bx+2, cx - hw);
+    var x1 = Math.min(bx+bw-2, cx + hw);
+    ctx.fillRect(x0, by+2, x1-x0, bh-4);
+  });
+  // Zones PERFECT (vert vif, ±80ms) aux 2 passages
+  ctx.fillStyle = 'rgba(45,198,83,0.80)';
+  [0, 0.5].forEach(function(ph){
+    var cx = bx + bw * ph;
+    var hw = bw * perfectFrac;
+    var x0 = Math.max(bx+2, cx - hw);
+    var x1 = Math.min(bx+bw-2, cx + hw);
+    ctx.fillRect(x0, by+2, x1-x0, bh-4);
+  });
+  // Bord blanc
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.5;
+  _opto_roundRect(ctx, bx, by, bw, bh, rr); ctx.stroke();
+  // Marqueurs verticaux aux phases 0, 0.5, 1 (ticks blancs qui dépassent)
   ctx.fillStyle = '#ffffff';
-  [0, 0.5].forEach(function(mk){ ctx.fillRect(bx + bw*mk - 1, by - 3, 2, bh + 6); });
+  [0, 0.5, 1].forEach(function(mk){
+    var mx = bx + bw*mk;
+    ctx.fillRect(mx - 1, by - 5, 2, bh + 10);
+  });
+  // Curseur pendule (orange avec glow)
+  var cursorX = bx + bw * p.phase;
+  ctx.shadowColor = '#ff6b35'; ctx.shadowBlur = 10;
   ctx.fillStyle = '#ff6b35';
-  ctx.fillRect(bx + bw*p.phase - 2, by - 3, 4, bh + 6);
-  // FX feedback (PERFECT/GOOD/MISS)
+  ctx.fillRect(cursorX - 2.5, by - 6, 5, bh + 12);
+  // Triangle en tête du curseur (pointe vers le bas)
+  ctx.beginPath();
+  ctx.moveTo(cursorX - 7, by - 6);
+  ctx.lineTo(cursorX + 7, by - 6);
+  ctx.lineTo(cursorX, by + 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // Label sous la barre
+  var lblFs = Math.max(11, Math.round(H*0.016));
+  ctx.font = '700 ' + lblFs + 'px "Barlow Condensed",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  var lblTxt = en ? 'ANTICIPATION · PERFECT ±80ms · GOOD ±180ms' : 'ANTICIPATION · PERFECT ±80ms · GOOD ±180ms';
+  ctx.strokeText(lblTxt, W/2, by + bh + 5);
+  ctx.fillStyle = 'rgba(255,255,255,0.90)';
+  ctx.fillText(lblTxt, W/2, by + bh + 5);
+
+  // ═════ 7. FX FEEDBACK (PERFECT / GOOD / MISS) ═════
   _opto_vma_fx = _opto_vma_fx.filter(function(f){ return now - f.born < 1000; });
   _opto_vma_fx.forEach(function(f){
     var age = (now - f.born) / 1000;
     ctx.save(); ctx.globalAlpha = 1 - age;
-    ctx.font = '900 ' + Math.round(H*0.05) + 'px "Bebas Neue",sans-serif';
+    ctx.font = '900 ' + Math.round(H*0.055) + 'px "Bebas Neue",sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.strokeText(f.txt, f.x, f.y - age*35);
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+    ctx.strokeText(f.txt, f.x, f.y - age*45);
     ctx.fillStyle = f.col;
-    ctx.fillText(f.txt, f.x, f.y - age*35);
+    ctx.fillText(f.txt, f.x, f.y - age*45);
     ctx.restore();
   });
+
   ctx.restore();
 }
 
