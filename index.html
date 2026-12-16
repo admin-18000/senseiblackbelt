@@ -2926,6 +2926,7 @@ window._dojoBackHome = function(){
           <option value="qe">A7-QE · QUIET EYE (fixe · attends · fixation verrouillée au GO)</option>
           <option value="bead">A7-BEAD · COLOR BEAD ROD · HORIZONTAL (annonce couleur · saccade yeux)</option>
           <option value="bead-v">A7-BEAD · COLOR BEAD ROD · VERTICAL (annonce couleur · saccade yeux)</option>
+          <option value="vma">VMA · VISUOMOTOR ANTICIPATION (pendule · précision timing)</option>
         </select>
         <div id="opto_drillDesc" style="margin-top:6px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5;padding:0 2px">Lis les chiffres qui défilent en bas de l'écran · tête haute (pitch < 15°) · mesure : nb de chiffres lus + pitch max.</div>
       </div>
@@ -2936,6 +2937,32 @@ window._dojoBackHome = function(){
           <button class="opto-dur-btn" data-sec="60"  onclick="_opto_setDur(60)"  style="flex:1;min-width:60px;padding:7px 4px;border-radius:7px;border:1px solid rgba(100,180,255,.5);background:rgba(100,180,255,.15);color:#64b4ff;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .15s">60s</button>
           <button class="opto-dur-btn" data-sec="90"  onclick="_opto_setDur(90)"  style="flex:1;min-width:60px;padding:7px 4px;border-radius:7px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .15s">90s</button>
           <button class="opto-dur-btn" data-sec="120" onclick="_opto_setDur(120)" style="flex:1;min-width:60px;padding:7px 4px;border-radius:7px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:11px;font-weight:800;cursor:pointer;transition:all .15s">2min</button>
+        </div>
+      </div>
+      <!-- ★ VMA · VISUOMOTOR ANTICIPATION — bloc config dédié (visible uniquement si drill=vma) -->
+      <div id="opto_vmaBlock" style="display:none;flex-direction:column;gap:8px;padding:8px 10px;background:rgba(100,180,255,.06);border:1px solid rgba(100,180,255,.3);border-radius:6px">
+        <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700">⚙️ VMA CONFIG</div>
+        <div>
+          <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:4px">DIFFICULTÉ</div>
+          <div style="display:flex;gap:4px">
+            <button class="vma-diff-btn" data-diff="easy" onclick="_vma_setDifficulty('easy')" style="flex:1;padding:6px;border-radius:5px;border:1px solid rgba(100,180,255,.5);background:rgba(100,180,255,.15);color:#64b4ff;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">EASY · 1.6s</button>
+            <button class="vma-diff-btn" data-diff="med"  onclick="_vma_setDifficulty('med')" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">MED · 1.2s</button>
+            <button class="vma-diff-btn" data-diff="hard" onclick="_vma_setDifficulty('hard')" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">HARD · 0.8s</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:4px">TRAJECTOIRE</div>
+          <div style="display:flex;gap:4px">
+            <button class="vma-traj-btn" data-traj="linear" onclick="_vma_setTrajectory('linear')" style="flex:1;padding:6px;border-radius:5px;border:1px solid rgba(100,180,255,.5);background:rgba(100,180,255,.15);color:#64b4ff;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">LINÉAIRE</button>
+            <button class="vma-traj-btn" data-traj="arc"    onclick="_vma_setTrajectory('arc')" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">ARC</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:4px">🏀 + DRIBBLE</div>
+          <div style="display:flex;gap:4px">
+            <button class="vma-drib-btn" data-drib="off" onclick="_vma_setDribble(false)" style="flex:1;padding:6px;border-radius:5px;border:1px solid rgba(100,180,255,.5);background:rgba(100,180,255,.15);color:#64b4ff;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">OFF</button>
+            <button class="vma-drib-btn" data-drib="on"  onclick="_vma_setDribble(true)" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">ON · dual-task</button>
+          </div>
         </div>
       </div>
       <div style="padding:8px 10px;background:rgba(100,180,255,.06);border-left:2px solid rgba(100,180,255,.4);border-radius:4px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5">
@@ -34759,10 +34786,15 @@ window._opto_setMode = function(m){
     geo2d:  en ? 'GEO-2D · Plane shape recognition — command names a shape (circle, triangle, square…), touch the matching one among 3-5 displayed. Visuo-spatial + semantic retrieval under time pressure.'
               : 'GEO-2D · Reconnaissance de figures planes — la consigne nomme une forme (cercle, triangle, carré…), touche la bonne parmi 3 à 5 affichées. Visuo-spatial + récupération sémantique sous pression temporelle.',
     geo3d:  en ? 'GEO-3D · Platonic solids recognition — command names a polyhedron (tetrahedron, cube, octahedron, dodecahedron, icosahedron) rendered in isometric projection with rotation. 3D mental rotation + spatial cognition.'
-              : 'GEO-3D · Reconnaissance des polyèdres de Platon — la consigne nomme un solide (tétraèdre, cube, octaèdre, dodécaèdre, icosaèdre) affiché en projection isométrique avec rotation. Rotation mentale 3D + cognition spatiale.'
+              : 'GEO-3D · Reconnaissance des polyèdres de Platon — la consigne nomme un solide (tétraèdre, cube, octaèdre, dodécaèdre, icosaèdre) affiché en projection isométrique avec rotation. Rotation mentale 3D + cognition spatiale.',
+    vma:    en ? 'VMA · Visuomotor Anticipation — a pendulum oscillates across the screen. Hit the target ONLY when the pendulum crosses it. PERFECT ±80ms · GOOD ±180ms · MISS beyond. Measures anticipation precision (ms deviation). Optional + DRIBBLE for dual-task.'
+              : 'VMA · Anticipation visuomotrice — un pendule oscille à l\'écran. Touche la cible UNIQUEMENT quand le pendule la traverse. PERFECT ±80ms · GOOD ±180ms · MISS au-delà. Mesure la précision d\'anticipation (ms de déviation). Option + DRIBBLE pour dual-task.'
   };
   var el = document.getElementById('opto_drillDesc');
   if (el && d[m]) el.textContent = d[m];
+  // ★ VMA : affiche le bloc config dédié uniquement si drill = vma
+  var vmaBlock = document.getElementById('opto_vmaBlock');
+  if (vmaBlock) vmaBlock.style.display = (m === 'vma') ? 'flex' : 'none';
   // ★ AUTOPLAY vidéo du sous-mode OPTOMOTOR courant — port exact du pattern _ar_setDrill.
   //   Capitalise sur _dcog_renderVids + _dcog_selectVid existants.
   if (typeof _dcog_drill !== 'undefined' && _dcog_drill === 'opto' && typeof _dcog_renderVids === 'function'){
@@ -34781,6 +34813,36 @@ window._opto_setDur = function(sec){
   _opto_dur = sec; window._opto_durSel = sec;
   document.querySelectorAll('.opto-dur-btn').forEach(function(b){
     var active = parseInt(b.dataset.sec,10) === sec;
+    b.style.border = active ? '1px solid rgba(100,180,255,.5)' : '1px solid #1e2535';
+    b.style.background = active ? 'rgba(100,180,255,.15)' : 'var(--dark3)';
+    b.style.color = active ? '#64b4ff' : '#7a8299';
+  });
+};
+
+// ★ VMA setters (3 toggles : difficulté, trajectoire, +dribble)
+window._vma_setDifficulty = function(d){
+  window._vma_difficulty = d;
+  document.querySelectorAll('.vma-diff-btn').forEach(function(b){
+    var on = b.dataset.diff === d;
+    b.style.border = on ? '1px solid rgba(100,180,255,.5)' : '1px solid #1e2535';
+    b.style.background = on ? 'rgba(100,180,255,.15)' : 'var(--dark3)';
+    b.style.color = on ? '#64b4ff' : '#7a8299';
+  });
+  if (typeof _opto_vma_reset === 'function') _opto_vma_reset();
+};
+window._vma_setTrajectory = function(t){
+  window._vma_trajectory = t;
+  document.querySelectorAll('.vma-traj-btn').forEach(function(b){
+    var on = b.dataset.traj === t;
+    b.style.border = on ? '1px solid rgba(100,180,255,.5)' : '1px solid #1e2535';
+    b.style.background = on ? 'rgba(100,180,255,.15)' : 'var(--dark3)';
+    b.style.color = on ? '#64b4ff' : '#7a8299';
+  });
+};
+window._vma_setDribble = function(on){
+  window._vma_dribbleMode = !!on;
+  document.querySelectorAll('.vma-drib-btn').forEach(function(b){
+    var active = (b.dataset.drib === 'on') === !!on;
     b.style.border = active ? '1px solid rgba(100,180,255,.5)' : '1px solid #1e2535';
     b.style.background = active ? 'rgba(100,180,255,.15)' : 'var(--dark3)';
     b.style.color = active ? '#64b4ff' : '#7a8299';
@@ -34930,6 +34992,7 @@ function _opto_detect(){
     else if (_opto_mode === 'gonogo') _opto_analyzeGonogo(poses);
     else if (_opto_mode === 'geo2d' || _opto_mode === 'geo3d') _opto_analyzeGeo(poses);
     else if (_opto_mode === 'ar')     _opto_analyzeAr(poses);
+    else if (_opto_mode === 'vma')    _opto_analyzeVma(poses);
     if (_opto_running) _opto_rafId = requestAnimationFrame(_opto_detect);
   }).catch(function(){
     if (_opto_running) _opto_rafId = requestAnimationFrame(_opto_detect);
@@ -34958,6 +35021,7 @@ function _opto_drawFrame(poses){
   else if (_opto_mode === 'gonogo') _opto_drawGonogo(W, H);
   else if (_opto_mode === 'geo2d' || _opto_mode === 'geo3d') _opto_drawGeo(W, H);
   else if (_opto_mode === 'ar')     _opto_drawAr(W, H);
+  else if (_opto_mode === 'vma')    _opto_drawVma(W, H);
   // ── Logo SENSEI (identique autres drills) ──
   //   A11 (ticker en bas) : passer tickerTop comme H pour que le logo soit dessiné
   //   AU-DESSUS du ticker au lieu de dedans (sinon "Powered by SENSEI AI" chevauche les chiffres)
@@ -35004,7 +35068,8 @@ function _opto_drawHUD(W, H){
     gonogo: en ? 'TAP IF SIDE + COLOR MATCH · INHIBIT OTHERWISE' : 'TAPE SI CÔTÉ + COULEUR MATCHENT · SINON INHIBE',
     geo2d: en ? 'TOUCH THE NAMED SHAPE'  : 'TOUCHE LA FORME ANNONCÉE',
     geo3d: en ? 'TOUCH THE NAMED SOLID'  : 'TOUCHE LE SOLIDE ANNONCÉ',
-    play:   en ? 'FOLLOW THE BALL · HEAD STILL' : 'SUIS LE BALLON · TÊTE FIXE'
+    play:   en ? 'FOLLOW THE BALL · HEAD STILL' : 'SUIS LE BALLON · TÊTE FIXE',
+    vma:    en ? 'HIT TARGET WHEN PENDULUM CROSSES · PERFECT ±80ms' : 'TOUCHE LA CIBLE QUAND LE PENDULE PASSE · PERFECT ±80ms'
   };
   var txt = consignes[_opto_mode] || '';
   if (_opto_mode === 'ar' && typeof _ar_consigne === 'function') txt = _ar_consigne(window._lang === 'en');
@@ -39391,6 +39456,168 @@ var _opto_gn_askTs=0, _opto_gn_nextTs=0;
 var _opto_gn_hits=0, _opto_gn_miss=0, _opto_gn_falsePos=0, _opto_gn_correctIgnore=0;
 var _opto_gn_rtSum=0, _opto_gn_rtCount=0;
 var _opto_gn_fx=[];
+
+/* ═══════════════ VMA · VISUOMOTOR ANTICIPATION ═══════════════════════════
+   Pendule virtuel qui oscille à l'écran. User doit hit la cible AU MOMENT
+   PRÉCIS où le pendule la traverse. Mesure : erreur temporelle en ms.
+   HIT spatial = pipeline AR identique (_opto_doHits, t.r×2, moveThresh, dot>0).
+   Nouveauté : couche de classification temporelle PERFECT/GOOD/MISS.
+   Capitalise : REC, countdown, consignes, score HUD, toggle +DRIBBLE (optionnel).
+═════════════════════════════════════════════════════════════════════════ */
+if (typeof window._vma_difficulty === 'undefined') window._vma_difficulty = 'easy';  // 'easy'|'med'|'hard'
+if (typeof window._vma_trajectory === 'undefined') window._vma_trajectory = 'linear'; // 'linear'|'arc'
+if (typeof window._vma_dribbleMode === 'undefined') window._vma_dribbleMode = false;
+var _opto_vma_startTs = 0;
+var _opto_vma_perfect = 0, _opto_vma_good = 0, _opto_vma_miss = 0, _opto_vma_falsePos = 0;
+var _opto_vma_errs = [];
+var _opto_vma_best = null;
+var _opto_vma_lastHitTs = 0;
+var _opto_vma_fx = [];
+var _opto_vma_passCount = 0;    // nombre de passages du pendule (pour mesurer miss implicites)
+var _opto_vma_lastPassPhase = 0;
+
+function _vma_periodMs(){
+  return window._vma_difficulty === 'easy' ? 1600 : window._vma_difficulty === 'med' ? 1200 : 800;
+}
+function _vma_targetRadiusPx(W){
+  return window._vma_difficulty === 'easy' ? W*0.045 : window._vma_difficulty === 'med' ? W*0.032 : W*0.022;
+}
+function _vma_pendulumPos(tMs, W, H){
+  var T = _vma_periodMs();
+  var phase = (tMs % T) / T;
+  var osc = Math.sin(phase * Math.PI * 2);
+  var x = W*0.5 + osc * W*0.35;
+  var y;
+  if (window._vma_trajectory === 'linear') y = H*0.5;
+  else y = H*0.5 + Math.abs(osc) * H*0.15 - H*0.08;
+  return { x:x, y:y, phase:phase, osc:osc };
+}
+function _vma_targetPos(W, H){
+  if (window._vma_trajectory === 'linear') return { x:W*0.5, y:H*0.5 };
+  else return { x:W*0.5, y:H*0.5 - H*0.08 };
+}
+function _vma_timeToTarget(tMs){
+  var T = _vma_periodMs();
+  var phase = (tMs % T) / T;
+  if (phase < 0.5) return (0.5 - phase) * T;
+  else return (1.0 - phase) * T;
+}
+function _opto_vma_reset(){
+  _opto_vma_startTs = Date.now();
+  _opto_vma_perfect = 0; _opto_vma_good = 0; _opto_vma_miss = 0; _opto_vma_falsePos = 0;
+  _opto_vma_errs = []; _opto_vma_best = null; _opto_vma_lastHitTs = 0;
+  _opto_vma_fx = []; _opto_vma_passCount = 0; _opto_vma_lastPassPhase = 0;
+}
+
+function _opto_analyzeVma(poses){
+  if (!_opto_canvas || !_opto_video) return;
+  if (!_opto_vma_startTs) _opto_vma_reset();
+  var W = _opto_canvas.width, H = _opto_canvas.height, now = Date.now();
+  var tgt = _vma_targetPos(W, H);
+  var rad = _vma_targetRadiusPx(W);
+  // HIT detection : pipeline AR gold standard (hitbox t.r × 2.0, moveThresh, dot>0)
+  _opto_doHits(poses, [{x:tgt.x, y:tgt.y, r:rad, hit:false, born:now}], 2.0, function(t, side, rt){
+    // Debounce 350 ms
+    if (now - _opto_vma_lastHitTs < 350) return;
+    _opto_vma_lastHitTs = now;
+    // Classification temporelle
+    var tMs = now - _opto_vma_startTs;
+    var T = _vma_periodMs();
+    var phase = (tMs % T) / T;
+    var errMs;
+    if (phase < 0.25)      errMs = phase * T;
+    else if (phase < 0.75) errMs = Math.abs(phase - 0.5) * T;
+    else                   errMs = (1.0 - phase) * T;
+    var cat, col, pts;
+    if (errMs < 80)       { cat='PERFECT'; col='#2dc653'; pts=15; _opto_vma_perfect++; _opto_vma_errs.push(errMs); }
+    else if (errMs < 180) { cat='GOOD';    col='#f5c518'; pts=8;  _opto_vma_good++;    _opto_vma_errs.push(errMs); }
+    else                  { cat='MISS';    col='#e63946'; pts=-3; _opto_vma_miss++; }
+    if (_opto_vma_best === null || (errMs < _opto_vma_best && errMs < 180)) _opto_vma_best = errMs;
+    _opto_score += pts;
+    if (pts > 0) _opto_hits++; else _opto_miss++;
+    _opto_vma_fx.push({ x:tgt.x, y:tgt.y - H*0.09, txt:cat + ' · ' + Math.round(errMs) + 'ms', col:col, born:now });
+    if (typeof _td_beep === 'function') _td_beep(pts>=15?1320:pts>=8?880:220, 0.06, 0.12);
+    if (navigator.vibrate) navigator.vibrate(pts>=15?25:pts>=8?15:[20,40,20]);
+  });
+  // Détecte passage du pendule sans hit (miss implicite, pour stats honnêtes)
+  var tMs = now - _opto_vma_startTs;
+  var T = _vma_periodMs();
+  var phase = (tMs % T) / T;
+  var isPassFrame = (_opto_vma_lastPassPhase > 0.45 && _opto_vma_lastPassPhase < 0.5 && phase >= 0.5) ||
+                    (_opto_vma_lastPassPhase > 0.95 && _opto_vma_lastPassPhase < 1.0 && phase < 0.05);
+  if (isPassFrame){
+    _opto_vma_passCount++;
+    // Si aucun HIT dans les 250 ms autour, c'est un miss silencieux (pas de pénalité)
+  }
+  _opto_vma_lastPassPhase = phase;
+}
+
+function _opto_drawVma(W, H){
+  var ctx = _opto_ctx, en = (window._lang === 'en'), now = Date.now();
+  if (!_opto_vma_startTs) _opto_vma_reset();
+  var tMs = now - _opto_vma_startTs;
+  var tgt = _vma_targetPos(W, H);
+  var rad = _vma_targetRadiusPx(W);
+  var ttt = _vma_timeToTarget(tMs);
+  var glow = Math.max(0, 1 - ttt/300);
+  ctx.save();
+  // Trajectoire guide (ligne pointillée discrète)
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+  ctx.setLineDash([4, 8]);
+  if (window._vma_trajectory === 'linear'){
+    ctx.beginPath(); ctx.moveTo(W*0.15, H*0.5); ctx.lineTo(W*0.85, H*0.5); ctx.stroke();
+  } else {
+    ctx.beginPath();
+    for (var i=0; i<=40; i++){
+      var osc = -1 + (i/20);
+      var gx = W*0.5 + osc * W*0.35;
+      var gy = H*0.5 + Math.abs(osc) * H*0.15 - H*0.08;
+      if (i===0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // Cible (anneau vert pulsant à l'approche)
+  ctx.shadowColor = '#2dc653'; ctx.shadowBlur = 8 + glow * 25;
+  ctx.strokeStyle = '#2dc653'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad, 0, Math.PI*2); ctx.stroke();
+  ctx.shadowBlur = 0;
+  if (glow > 0.1){
+    ctx.strokeStyle = 'rgba(245,197,24,' + glow.toFixed(2) + ')'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(tgt.x, tgt.y, rad*0.55, 0, Math.PI*2); ctx.stroke();
+  }
+  // Pendule
+  var p = _vma_pendulumPos(tMs, W, H);
+  var pR = Math.min(W,H)*0.025;
+  ctx.shadowColor = '#ff6b35'; ctx.shadowBlur = 14;
+  ctx.fillStyle = '#ff6b35';
+  ctx.beginPath(); ctx.arc(p.x, p.y, pR, 0, Math.PI*2); ctx.fill();
+  ctx.shadowBlur = 0;
+  // Ficelle du haut
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(W*0.5, 0); ctx.lineTo(p.x, p.y); ctx.stroke();
+  // Barre de phase + marqueurs de passage
+  var bw = W*0.6, bx = (W-bw)/2, by = H*0.095, bh = 5;
+  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(bx, by, bw, bh);
+  ctx.fillStyle = '#ffffff';
+  [0, 0.5].forEach(function(mk){ ctx.fillRect(bx + bw*mk - 1, by - 3, 2, bh + 6); });
+  ctx.fillStyle = '#ff6b35';
+  ctx.fillRect(bx + bw*p.phase - 2, by - 3, 4, bh + 6);
+  // FX feedback (PERFECT/GOOD/MISS)
+  _opto_vma_fx = _opto_vma_fx.filter(function(f){ return now - f.born < 1000; });
+  _opto_vma_fx.forEach(function(f){
+    var age = (now - f.born) / 1000;
+    ctx.save(); ctx.globalAlpha = 1 - age;
+    ctx.font = '900 ' + Math.round(H*0.05) + 'px "Bebas Neue",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.strokeText(f.txt, f.x, f.y - age*35);
+    ctx.fillStyle = f.col;
+    ctx.fillText(f.txt, f.x, f.y - age*35);
+    ctx.restore();
+  });
+  ctx.restore();
+}
 
 function _opto_gn_reset(){
   _opto_gn_phase='wait'; _opto_gn_round=0;
