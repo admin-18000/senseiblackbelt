@@ -39858,7 +39858,8 @@ function _opto_analyzeGonogo(poses){
         // FAUX POSITIF : a tapé une cible NO-GO. Pénalité x2 vs miss.
         _opto_gn_falsePos++; _opto_gn_round++;
         _opto_score = Math.max(0, _opto_score - 10);
-        _opto_gn_fx.push({x:tx, y:ty-H*0.1, txt:(window._lang==='en'?'NO-GO ! · -10':'NO-GO ! · -10'), col:'#ff8a94', born:now});
+        // ★ V3 · uniformisation feedback bad HIT · pattern commun TDR/DCRC/DRSW/DQA/DQT = "✗ -X"
+        _opto_gn_fx.push({x:tx, y:ty-H*0.1, txt:'✗ -10', col:'#ff8a94', born:now});
         if (typeof _td_beep === 'function') _td_beep(200, 0.12, 0.14);
         if (navigator.vibrate) navigator.vibrate([20,40,20]);
       }
@@ -39869,7 +39870,8 @@ function _opto_analyzeGonogo(poses){
       if (t.isGo){
         // Miss : aurait dû taper, n'a pas tapé
         _opto_gn_miss++; _opto_gn_round++;
-        _opto_gn_fx.push({x:tx, y:ty-H*0.1, txt:(window._lang==='en'?'MISS · -5':'RATÉ · -5'), col:'#ff8a94', born:now});
+        // ★ V3 · uniformisation feedback bad HIT · pattern commun TDR/DCRC/DRSW/DQA/DQT = "✗ -X"
+        _opto_gn_fx.push({x:tx, y:ty-H*0.1, txt:'✗ -5', col:'#ff8a94', born:now});
         _opto_score = Math.max(0, _opto_score - 5);
         if (typeof _td_beep === 'function') _td_beep(400, 0.06, 0.08);
       } else {
@@ -43226,7 +43228,8 @@ function _opto_analyzeGeo(poses){
     } else {
       // NO-GO (mauvaise forme) tapée → faux positif, −5 (inhibition échouée)
       _opto_miss++; _opto_geo_wrong++; _opto_score = Math.max(0, _opto_score - 5);
-      _opto_geo_fx.push({ x:t.x, y:t.y - H*0.09, txt:(en?'WRONG -5':'MAUVAIS -5'), color:'#ff8a94', born:now });
+      // ★ V3 · uniformisation feedback bad HIT · pattern commun TDR/DCRC/DRSW/DQA/DQT = "✗ -X"
+      _opto_geo_fx.push({ x:t.x, y:t.y - H*0.09, txt:'✗ -5', color:'#ff8a94', born:now });
       if (typeof _td_beep === 'function') _td_beep(200, 0.08, 0.1);
       if (navigator.vibrate) navigator.vibrate([20,40,20]);
       _opto_geo_lastResult = 'wrong';
