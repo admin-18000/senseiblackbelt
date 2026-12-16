@@ -42911,8 +42911,10 @@ function _opto_geo_layout(W, H, n){
   var rightBound = W*0.95;
   var zoneW = rightBound - leftBound;
   // ★ ZONE Y : sous le rectangle consigne en haut → au-dessus de la légende
+  //   V2 : légende passe à 2 rangées quand pool > 7 (préserve taille cellule
+  //   identique à l'original) → zone cibles se termine plus haut (H*0.68)
   var yTop = H * 0.22;
-  var yBot = _opto_geo_legend ? H * 0.78 : H * 0.90;
+  var yBot = _opto_geo_legend ? (_opto_geo_legendRows() === 2 ? H * 0.68 : H * 0.78) : H * 0.90;
   var zoneH = yBot - yTop;
   var maxPerRow = (n <= 3) ? n : (n === 4) ? 2 : 3;
   var rows = Math.ceil(n / maxPerRow);
@@ -42976,9 +42978,9 @@ function _opto_geo_draw2DShape(ctx, cx, cy, r, kind){
     case 'penta':   _opto_geo_regPoly(p, cx, cy, r, 5, -Math.PI/2); break;
     case 'hexa':    _opto_geo_regPoly(p, cx, cy, r, 6, 0); break;
     case 'octa':    _opto_geo_regPoly(p, cx, cy, r, 8, Math.PI/8); break;
-    // ★ V2 · ÉTOILE (pentagramme 5 branches) — rOut=r, rIn=r*0.42
+    // ★ V2 · ÉTOILE (pentagramme) — rOut=r, rIn=r*0.52 (branches plus larges pour visibilité trépied)
     case 'star': {
-      var rIn = r*0.42;
+      var rIn = r*0.52;
       for (var si=0; si<10; si++){
         var sa = -Math.PI/2 + si*Math.PI/5;
         var sr = (si%2===0) ? r : rIn;
@@ -42988,9 +42990,9 @@ function _opto_geo_draw2DShape(ctx, cx, cy, r, kind){
       p.closePath();
       break;
     }
-    // ★ V2 · CROIX (+) — bras verticaux + horizontaux, 12 points
+    // ★ V2 · CROIX (+) — bras élargis, extension r*1.1 (comme rect/trap)
     case 'cross': {
-      var a = r*0.32, b = r;
+      var a = r*0.38, b = r*1.08;
       p.moveTo(cx-a, cy-b); p.lineTo(cx+a, cy-b);
       p.lineTo(cx+a, cy-a); p.lineTo(cx+b, cy-a);
       p.lineTo(cx+b, cy+a); p.lineTo(cx+a, cy+a);
@@ -43000,13 +43002,13 @@ function _opto_geo_draw2DShape(ctx, cx, cy, r, kind){
       p.closePath();
       break;
     }
-    // ★ V2 · ELLIPSE — ratio 1.6:1 (distinct du cercle)
+    // ★ V2 · ELLIPSE — dimensions comme rect (rx=r*1.3, ry=r*0.78) pour parité visuelle
     case 'ellipse':
-      p.ellipse(cx, cy, r*1.1, r*0.68, 0, 0, Math.PI*2);
+      p.ellipse(cx, cy, r*1.3, r*0.78, 0, 0, Math.PI*2);
       break;
-    // ★ V2 · FLÈCHE horizontale → — shaft + tête triangulaire
+    // ★ V2 · FLÈCHE → — élargie à shaftL=r*1.55 (comme rect/trap de largeur)
     case 'arrow': {
-      var shaftH = r*0.42, shaftL = r*1.15, headW = r*0.72, headL = r*0.58;
+      var shaftH = r*0.5, shaftL = r*1.55, headW = r*1.02, headL = r*0.62;
       p.moveTo(cx-shaftL*0.5, cy-shaftH*0.5);
       p.lineTo(cx+shaftL*0.5-headL, cy-shaftH*0.5);
       p.lineTo(cx+shaftL*0.5-headL, cy-headW*0.5);
@@ -43161,7 +43163,7 @@ function _opto_geo_nextRound(W, H){
   var zoneLeft  = W*0.05 + tR;
   var zoneRight = W*0.95 - tR;
   var zoneTop   = H*0.22 + tR;
-  var zoneBot   = (_opto_geo_legend ? H*0.78 : H*0.90) - tR;
+  var zoneBot   = (_opto_geo_legend ? (_opto_geo_legendRows() === 2 ? H*0.68 : H*0.78) : H*0.90) - tR;
   var randomX = zoneLeft + Math.random() * (zoneRight - zoneLeft);
   var randomY = zoneTop + Math.random() * (zoneBot - zoneTop);
   _opto_geo_pool = [{
@@ -43283,24 +43285,37 @@ function _opto_drawGeo(W, H){
     else _opto_geo_draw3DSolid(ctx, t.x, t.y, t.r*0.85, t.shape.k, _opto_geo_rot);
   }
   // ── LÉGENDE on-canvas (recordable) ──
-  //   Bande horizontale en bas (Y 80-93% H) : toutes les formes du pool + highlight
-  //   sur celle annoncée (pulse doré). Toggle via _opto_geo_legend.
+  //   V2 : LÉGENDE MULTI-RANGÉES quand pool > 7 formes (2D=14, 3D=9).
+  //   → préserve la taille cellule originale (pool de 10 ou 5 → cells ~W*0.096/W*0.19)
+  //   → au lieu d'écraser toutes les cellules en 1 rangée.
+  //   Toggle via _opto_geo_legend.
   if (_opto_geo_legend && _opto_geo_target){
     var pool2 = (_opto_geo_kind === '2d') ? _OPTO_GEO_2D_SHAPES : _OPTO_GEO_3D_SHAPES;
     var n2 = pool2.length;
-    var lgY = H * 0.86;                               // centre vertical de la bande
-    var lgH = H * 0.11;                               // hauteur de la bande
+    var nRows = _opto_geo_legendRows();
+    var cellsPerRow = Math.ceil(n2 / nRows);
     var lgPad = W * 0.02;
-    var cellW = (W - 2*lgPad) / n2;
-    var lgR = Math.max(16, Math.round(Math.min(cellW*0.32, lgH*0.42)));
+    var cellW = (W - 2*lgPad) / cellsPerRow;
+    // Hauteur totale : 1 rangée H*0.11, 2 rangées H*0.22 (pour cellule de hauteur identique)
+    var lgH_total = nRows === 2 ? H * 0.22 : H * 0.11;
+    var lgY_center = H * (nRows === 2 ? 0.83 : 0.86);
+    var rowH = lgH_total / nRows;
+    var lgR = Math.max(16, Math.round(Math.min(cellW*0.32, rowH*0.42)));
     // Fond discret (aide la lisibilité sur la caméra)
     ctx.save();
     ctx.fillStyle = 'rgba(8,11,18,0.55)';
-    ctx.fillRect(lgPad - 4, lgY - lgH/2, (W - 2*lgPad) + 8, lgH);
+    ctx.fillRect(lgPad - 4, lgY_center - lgH_total/2, (W - 2*lgPad) + 8, lgH_total);
+    var en2 = window._lang === 'en';
     for (var j=0; j<n2; j++){
       var sh = pool2[j];
-      var cx2 = lgPad + cellW*(j + 0.5);
-      var cy2 = lgY - lgH*0.10;
+      var row = Math.floor(j / cellsPerRow);
+      var colInRow = j - row * cellsPerRow;
+      // ★ Dernière rangée partielle : re-centrer horizontalement
+      var isLastRow = (row === nRows - 1);
+      var cellsInThisRow = isLastRow ? (n2 - row * cellsPerRow) : cellsPerRow;
+      var rowOffsetX = isLastRow ? (cellsPerRow - cellsInThisRow) * cellW / 2 : 0;
+      var cx2 = lgPad + rowOffsetX + cellW*(colInRow + 0.5);
+      var cy2 = lgY_center - lgH_total/2 + rowH*(row + 0.35);
       // Highlight forme annoncée : halo pulsant doré
       if (sh.k === _opto_geo_target.k){
         var pulse = 1 + 0.15 * Math.sin(now / 180);
@@ -43316,9 +43331,8 @@ function _opto_drawGeo(W, H){
       ctx.fillStyle = (sh.k === _opto_geo_target.k) ? '#f5c518' : 'rgba(255,255,255,0.75)';
       ctx.font = 'bold '+Math.max(9, Math.round(H*0.013))+'px "Barlow Condensed",sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      var en2 = window._lang === 'en';
-      var shortName = (en2 ? sh.en : sh.fr).replace('TRIANGLE ', 'TRI ').replace('TÉTRA', 'TÉT').replace('DODÉCA', 'DOD').replace('ICOSA', 'ICO').replace('OCTA', 'OCT');
-      ctx.fillText(shortName, cx2, lgY + lgH*0.18);
+      var shortName = (en2 ? sh.en : sh.fr).replace('TRIANGLE ', 'TRI ').replace('TÉTRA', 'TÉT').replace('DODÉCA', 'DOD').replace('ICOSA', 'ICO').replace('OCTA', 'OCT').replace('PYRAMIDE','PYR').replace('PYRAMID','PYR');
+      ctx.fillText(shortName, cx2, cy2 + lgR*1.25);
     }
     ctx.restore();
   }
@@ -43345,6 +43359,14 @@ window._dcog_geo_setLegend = function(on){
   if (cb2 && cb2.checked !== !!on) cb2.checked = !!on;
   if (cb3 && cb3.checked !== !!on) cb3.checked = !!on;
 };
+
+/* ★ V2 · Nombre de rangées de la légende on-canvas selon la taille du pool actif.
+   Pool > 7 → 2 rangées pour préserver la taille originale des cellules.
+   Utilisé par _opto_geo_layout (yBot) + rendu de la légende. */
+function _opto_geo_legendRows(){
+  var pool = (_opto_geo_kind === '2d') ? _OPTO_GEO_2D_SHAPES : _OPTO_GEO_3D_SHAPES;
+  return pool.length > 7 ? 2 : 1;
+}
 
 /* Texte éducatif par forme — glossaire déroulable dans le panneau de config. */
 var _OPTO_GEO_2D_EDU = {
