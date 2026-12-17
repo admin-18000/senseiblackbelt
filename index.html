@@ -40410,34 +40410,53 @@ window._sensei_recPreWarm = function(canvas){
   if (typeof MediaRecorder === 'undefined') return;
   if (!canvas || typeof canvas.captureStream !== 'function') return;
   try {
-    // Réveil audio si possible (user gesture propagé jusqu'ici)
+    // ★ V3 · FIX "1er REC va trop vite" — cause racine : _td_recDestination
+    //   (MediaStreamDestination AudioContext) créé en lazy init au 1er appel de
+    //   _td_combineStreamWithAudio. 1er REC = création lente → header WebM corrompu
+    //   → playback accéléré. Solution : forcer la création dans le pre-warm + chauffer
+    //   la chaîne complète video+audio comme un vrai REC.
+    // ─── (1) Réveil audio (user gesture propagé jusqu'ici) ───
     try {
       var _ac = (typeof _td_getAudioCtx === 'function') ? _td_getAudioCtx() : null;
       if (_ac && _ac.state === 'suspended' && typeof _ac.resume === 'function') _ac.resume();
     } catch(e){}
-    // Flush frame noire pour amorcer le pipeline
+    // ─── (2) FORCE création lazy de _td_recDestination (le vrai fix) ───
+    try {
+      if (typeof _td_getRecDestination === 'function') _td_getRecDestination();
+    } catch(e){}
+    // ─── (3) Flush frame noire pour amorcer le pipeline vidéo ───
     try {
       var _cx = canvas.getContext('2d');
       if (_cx){ _cx.save(); _cx.globalAlpha = 0.01; _cx.fillStyle = '#000';
                 _cx.fillRect(0,0,canvas.width,canvas.height); _cx.restore(); }
     } catch(e){}
+    // ─── (4) Capture canvas + fusion audio (même chaîne que le vrai REC) ───
     var stream = canvas.captureStream(30);
     if (!stream) return;
+    // ★ CRITIQUE : fusionner l'audio comme le vrai REC pour chauffer toute la chaîne
+    //   (audio tracks, mux audio+video, encoder audio Opus/AAC...)
+    if (typeof _td_combineStreamWithAudio === 'function'){
+      try { stream = _td_combineStreamWithAudio(stream); } catch(e){}
+    }
     var mime = (typeof _sensei_pickRecMime === 'function') ? _sensei_pickRecMime() : '';
     var r;
-    try { r = mime ? new MediaRecorder(stream, { mimeType:mime }) : new MediaRecorder(stream); }
+    try { r = mime ? new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:5000000, audioBitsPerSecond:128000 })
+                    : new MediaRecorder(stream, { videoBitsPerSecond:5000000, audioBitsPerSecond:128000 }); }
     catch(e){ try { r = new MediaRecorder(stream); } catch(e2){ return; } }
-    // Démarre puis stoppe immédiatement — toute la chaîne s'initialise
+    // ─── (5) Démarre + stoppe immédiatement — toute la chaîne s'initialise ───
+    //   Timeslice 100ms + durée totale 350ms (au lieu de 200ms) pour laisser
+    //   le mux écrire un vrai header audio+video + libérer avant le vrai REC.
     try { r.start(100); } catch(e){ return; }
     setTimeout(function(){
       try { if (r.state !== 'inactive') r.stop(); } catch(e){}
       try {
-        // Coupe les tracks du stream warmup pour libérer les ressources
-        var tracks = stream.getTracks();
-        for (var ti=0; ti<tracks.length; ti++) tracks[ti].stop();
+        // Coupe UNIQUEMENT les video tracks du stream warmup. Les audio tracks viennent
+        // de _td_recDestination (singleton partagé) — les stopper CASSE le vrai REC.
+        var vtracks = stream.getVideoTracks();
+        for (var ti=0; ti<vtracks.length; ti++) vtracks[ti].stop();
       } catch(e){}
       window._sensei_recWarmedUp = true;
-    }, 200);
+    }, 350);
   } catch(e){}
 };
 
