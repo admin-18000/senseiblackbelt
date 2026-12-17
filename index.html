@@ -31202,15 +31202,23 @@ function _tdrc_stop(fromEnd){
   _tdrc_countdownActive = false; // ★ coupe les beeps de countdown restants (fini le chain-click)
   if (_tdrc_rafId){ cancelAnimationFrame(_tdrc_rafId); _tdrc_rafId = null; }
   if (_tdrc_cmdTimer){ clearTimeout(_tdrc_cmdTimer); _tdrc_cmdTimer = null; }
-  if (_tdrc_recActive || _tdrc_startTimeoutId) _tdrc_stopRec();
   try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){}
-  if (_tdrc_stream){ _tdrc_stream.getTracks().forEach(function(t){t.stop();}); _tdrc_stream=null; }
-  // Overlay partagée gérée par senseiCamStop (idem TARGETS)
-  if (typeof senseiCamStop === 'function') senseiCamStop();
-  var btn = document.getElementById('tdrc_btnStart');
-  if (btn) btn.style.display = 'flex';
-  var sv = document.getElementById('tdrc_btnSave');
-  if (sv && fromEnd && (_tdrc_correct+_tdrc_wrong)>0) sv.style.display = 'flex';
+  // ★ V4 · si fromEnd : REC continue pendant end-screen (comme DQT/DQA/DRSW/DCRC)
+  var _finalize = function(){
+    if (_tdrc_recActive || _tdrc_startTimeoutId) _tdrc_stopRec();
+    if (_tdrc_stream){ _tdrc_stream.getTracks().forEach(function(t){t.stop();}); _tdrc_stream=null; }
+    if (typeof senseiCamStop === 'function') senseiCamStop();
+    var btn = document.getElementById('tdrc_btnStart');
+    if (btn) btn.style.display = 'flex';
+    var sv = document.getElementById('tdrc_btnSave');
+    if (sv && fromEnd && (_tdrc_correct+_tdrc_wrong)>0) sv.style.display = 'flex';
+  };
+  if (fromEnd && _tdrc_canvas && _tdrc_ctx && typeof window._sensei_runEndScreen === 'function'){
+    var totalT = _tdrc_correct + _tdrc_wrong;
+    var pctT = totalT > 0 ? Math.round(_tdrc_correct / totalT * 100) : 0;
+    var avgT = _tdrc_reactTimes && _tdrc_reactTimes.length > 0 ? Math.round(_tdrc_reactTimes.reduce(function(a,b){return a+b;},0) / _tdrc_reactTimes.length) : 0;
+    window._sensei_runEndScreen(_tdrc_canvas, _tdrc_ctx, { score:_tdrc_score, pct:pctT, rt:avgT }, _finalize);
+  } else { _finalize(); }
 }
 function _tdrc_renderResults(){
   var res = document.getElementById('tdrc_results');
@@ -31505,31 +31513,18 @@ function _dcrc_drawTargets(ctx, W, H){
   _dcrc_targets.forEach(function(t){
     if (t.hit || t.wrongHit) return;
     var age = (now - t.born) / t.ttl;
-    var alpha = Math.max(0.4, 1 - age);
-    var spawnRamp = Math.min(1, (now - t.born) / 250);
-    // 🔑 TOUTES les cibles ont le MÊME style — pas d'indice visuel sur la bonne.
-    // Le joueur identifie la bonne UNIQUEMENT via la consigne (voix + texte).
-    var pulse = 1 + 0.10 * spawnRamp * Math.sin(now / 140 + t.k.charCodeAt(0));
+    var left = Math.max(0, 1 - age);
     ctx.save();
-    ctx.globalAlpha = alpha;
-    // Ring extérieur
-    ctx.beginPath();
-    ctx.arc(t.x, t.y, t.r * pulse * 1.42, 0, Math.PI*2);
-    ctx.strokeStyle = t.color;
-    ctx.lineWidth = 3;
-    ctx.shadowBlur = 14;
-    ctx.shadowColor = t.color;
-    ctx.stroke();
-    // Boule pleine
-    ctx.beginPath();
-    ctx.arc(t.x, t.y, t.r, 0, Math.PI*2);
-    ctx.fillStyle = t.color; ctx.fill();
-    // Highlight 3D (lumière en haut à gauche)
-    var g = ctx.createRadialGradient(t.x - t.r*0.35, t.y - t.r*0.35, t.r*0.1, t.x, t.y, t.r);
-    g.addColorStop(0, 'rgba(255,255,255,.6)');
-    g.addColorStop(0.6, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill();
-    ctx.shadowBlur = 0;
+    // ★ V3 · PORT style AR _opto_doHits : fill color + outline blanc 4px + TTL ring noir/blanc à r+9
+    ctx.fillStyle = t.color; ctx.globalAlpha = 0.92;
+    ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
     ctx.restore();
   });
   // Expire les cibles hit (vertes OK ou rouges KO) après 300ms
@@ -31790,14 +31785,23 @@ function _dcrc_stop(fromEnd){
   _dcrc_countdownActive = false;
   if (_dcrc_rafId){ cancelAnimationFrame(_dcrc_rafId); _dcrc_rafId = null; }
   if (_dcrc_cmdTimer){ clearTimeout(_dcrc_cmdTimer); _dcrc_cmdTimer = null; }
-  if (_dcrc_recActive || _dcrc_startTimeoutId) _dcrc_stopRec();
   try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){}
-  if (_dcrc_stream){ _dcrc_stream.getTracks().forEach(function(t){t.stop();}); _dcrc_stream=null; }
-  if (typeof senseiCamStop === 'function') senseiCamStop();
-  var btn = document.getElementById('dcrc_btnStart');
-  if (btn) btn.style.display = 'flex';
-  var sv = document.getElementById('dcrc_btnSave');
-  if (sv && fromEnd && (_dcrc_correct+_dcrc_wrong)>0) sv.style.display = 'flex';
+  // ★ V3 · si fromEnd : REC continue pendant end-screen
+  var _finalize = function(){
+    if (_dcrc_recActive || _dcrc_startTimeoutId) _dcrc_stopRec();
+    if (_dcrc_stream){ _dcrc_stream.getTracks().forEach(function(t){t.stop();}); _dcrc_stream=null; }
+    if (typeof senseiCamStop === 'function') senseiCamStop();
+    var btn = document.getElementById('dcrc_btnStart');
+    if (btn) btn.style.display = 'flex';
+    var sv = document.getElementById('dcrc_btnSave');
+    if (sv && fromEnd && (_dcrc_correct+_dcrc_wrong)>0) sv.style.display = 'flex';
+  };
+  if (fromEnd && _dcrc_canvas && _dcrc_ctx && typeof window._sensei_runEndScreen === 'function'){
+    var totalC = _dcrc_correct + _dcrc_wrong;
+    var pctC = totalC > 0 ? Math.round(_dcrc_correct / totalC * 100) : 0;
+    var avgC = _dcrc_reactTimes && _dcrc_reactTimes.length > 0 ? Math.round(_dcrc_reactTimes.reduce(function(a,b){return a+b;},0) / _dcrc_reactTimes.length) : 0;
+    window._sensei_runEndScreen(_dcrc_canvas, _dcrc_ctx, { score:_dcrc_score, pct:pctC, rt:avgC }, _finalize);
+  } else { _finalize(); }
 }
 function _dcrc_renderResults(){
   var res = document.getElementById('dcrc_results');
@@ -32170,11 +32174,14 @@ function _drsw_analyzePose(poses){
     _drsw_targets.forEach(function(t){
       // Grace spawn 500ms après génération du stimulus
       if (nowMs - _drsw_stimulusTs < 500) return;
+      // ★ V3 · skip cibles déjà touchées (pattern AR _opto_doHits)
+      if (t.hit || t.wrongHit) return;
       var dx = wx - t.x, dy = wy - t.y;
       var dist = Math.sqrt(dx*dx + dy*dy);
-      if (dist >= t.r * 1.2) return;             // ★ STRICT DRIBBLE MATHS
+      // ★ V3 · HOMOGÉNÉISATION AR : t.r × 2.0 (standard _opto_doHits) au lieu de 1.2 strict
+      if (dist >= t.r * 2.0) return;
       var dot = (-dx) * vx + (-dy) * vy;
-      if (dot <= 0) return;                       // ★ STRICT DRIBBLE MATHS
+      if (dot <= 0) return;                       // ★ Filtre directionnel (AR gold standard)
       // HIT confirmé — bonne ou mauvaise réponse ?
       var isGood = _drsw_isCorrect(t.value);
       _drsw_qSinceSwitch++;
@@ -32346,13 +32353,22 @@ function _drsw_stop(fromEnd){
   _drsw_running = false;
   _drsw_countdownActive = false;
   if (_drsw_rafId){ cancelAnimationFrame(_drsw_rafId); _drsw_rafId = null; }
-  if (_drsw_recActive || _drsw_startTimeoutId) _drsw_stopRec();
-  if (_drsw_stream){ _drsw_stream.getTracks().forEach(function(t){t.stop();}); _drsw_stream=null; }
-  if (typeof senseiCamStop === 'function') senseiCamStop();
-  var btn = document.getElementById('drsw_btnStart');
-  if (btn) btn.style.display = 'flex';
-  var sv = document.getElementById('drsw_btnSave');
-  if (sv && fromEnd && (_drsw_correct+_drsw_wrong)>0) sv.style.display = 'flex';
+  // ★ V3 · si fromEnd : REC continue pendant end-screen
+  var _finalize = function(){
+    if (_drsw_recActive || _drsw_startTimeoutId) _drsw_stopRec();
+    if (_drsw_stream){ _drsw_stream.getTracks().forEach(function(t){t.stop();}); _drsw_stream=null; }
+    if (typeof senseiCamStop === 'function') senseiCamStop();
+    var btn = document.getElementById('drsw_btnStart');
+    if (btn) btn.style.display = 'flex';
+    var sv = document.getElementById('drsw_btnSave');
+    if (sv && fromEnd && (_drsw_correct+_drsw_wrong)>0) sv.style.display = 'flex';
+  };
+  if (fromEnd && _drsw_canvas && _drsw_ctx && typeof window._sensei_runEndScreen === 'function'){
+    var totalS = _drsw_correct + _drsw_wrong;
+    var pctS = totalS > 0 ? Math.round(_drsw_correct / totalS * 100) : 0;
+    var avgS = _drsw_reactTimes.length > 0 ? Math.round(_drsw_reactTimes.reduce(function(a,b){return a+b;},0) / _drsw_reactTimes.length) : 0;
+    window._sensei_runEndScreen(_drsw_canvas, _drsw_ctx, { score:_drsw_score, pct:pctS, rt:avgS }, _finalize);
+  } else { _finalize(); }
 }
 function _drsw_renderResults(){
   var res = document.getElementById('drsw_results');
@@ -32840,9 +32856,12 @@ function _dqa_analyzePose(poses){
     var vy = prev ? wy - prev.y : 0;
     _dqa_targets.forEach(function(t){
       if (nowMs - _dqa_questionTs < 500) return;
+      // ★ V3 · skip cibles déjà touchées (pattern AR _opto_doHits)
+      if (t.hit || t.wrongHit) return;
       var dx = wx - t.x, dy = wy - t.y;
       var dist = Math.sqrt(dx*dx + dy*dy);
-      if (dist >= t.r * 1.2) return;
+      // ★ V3 · HOMOGÉNÉISATION AR : t.r × 2.0 (standard _opto_doHits) au lieu de 1.2 strict
+      if (dist >= t.r * 2.0) return;
       var dot = (-dx)*vx + (-dy)*vy;
       if (dot <= 0) return;
       var isGood = (t.label === _dqa_curQuestion.correct);
@@ -32987,13 +33006,22 @@ function _dqa_stop(fromEnd){
   _dqa_running = false;
   _dqa_countdownActive = false;
   if (_dqa_rafId){ cancelAnimationFrame(_dqa_rafId); _dqa_rafId = null; }
-  if (_dqa_recActive || _dqa_startTimeoutId) _dqa_stopRec();
-  if (_dqa_stream){ _dqa_stream.getTracks().forEach(function(t){t.stop();}); _dqa_stream=null; }
-  if (typeof senseiCamStop === 'function') senseiCamStop();
-  var btn = document.getElementById('dqa_btnStart');
-  if (btn) btn.style.display = 'flex';
-  var sv = document.getElementById('dqa_btnSave');
-  if (sv && fromEnd && (_dqa_correct+_dqa_wrong)>0) sv.style.display = 'flex';
+  // ★ V3 · si fromEnd : REC continue pendant end-screen pour capturer les points
+  var _finalize = function(){
+    if (_dqa_recActive || _dqa_startTimeoutId) _dqa_stopRec();
+    if (_dqa_stream){ _dqa_stream.getTracks().forEach(function(t){t.stop();}); _dqa_stream=null; }
+    if (typeof senseiCamStop === 'function') senseiCamStop();
+    var btn = document.getElementById('dqa_btnStart');
+    if (btn) btn.style.display = 'flex';
+    var sv = document.getElementById('dqa_btnSave');
+    if (sv && fromEnd && (_dqa_correct+_dqa_wrong)>0) sv.style.display = 'flex';
+  };
+  if (fromEnd && _dqa_canvas && _dqa_ctx && typeof window._sensei_runEndScreen === 'function'){
+    var totalA = _dqa_correct + _dqa_wrong;
+    var pctA = totalA > 0 ? Math.round(_dqa_correct / totalA * 100) : 0;
+    var avgA = _dqa_reactTimes.length > 0 ? Math.round(_dqa_reactTimes.reduce(function(a,b){return a+b;},0) / _dqa_reactTimes.length) : 0;
+    window._sensei_runEndScreen(_dqa_canvas, _dqa_ctx, { score:_dqa_score, pct:pctA, rt:avgA }, _finalize);
+  } else { _finalize(); }
 }
 function _dqa_renderResults(){
   var res = document.getElementById('dqa_results');
@@ -33291,13 +33319,42 @@ var _DQT_DRILLS = {
       return Math.abs(t.x - W/2) < W*0.10;
     },
     onFrame: function(ctx, W, H, state){
-      // Dessine la zone jaune centrale
+      // ★ V3 · Zone jaune centrale RENFORCÉE (visible trépied 2-3m)
+      //   - fond jaune translucide (voir de loin la zone de hit)
+      //   - contour blanc épais 4px (contraste sur caméra)
+      //   - overlay jaune 5px avec glow pour le "waypoint"
+      //   - label "HIT ICI" en haut de la zone
       ctx.save();
-      ctx.strokeStyle = 'rgba(245,197,24,.5)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 6]);
       var zx = W/2 - W*0.10;
-      ctx.strokeRect(zx, H*0.28, W*0.20, H*0.56);
+      var zy = H*0.28;
+      var zw = W*0.20;
+      var zh = H*0.56;
+      // Fond jaune translucide
+      ctx.fillStyle = 'rgba(245,197,24,0.08)';
+      ctx.fillRect(zx, zy, zw, zh);
+      // Contour blanc épais (base)
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([]);
+      ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 8;
+      ctx.strokeRect(zx, zy, zw, zh);
+      // Contour jaune vif par-dessus (glow)
+      ctx.shadowColor = '#f5c518'; ctx.shadowBlur = 16;
+      ctx.strokeStyle = '#f5c518';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeRect(zx, zy, zw, zh);
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+      // Label "HIT ICI" en haut de la zone
+      var fs = Math.max(14, Math.round(H*0.028));
+      ctx.font = 'bold ' + fs + 'px "Barlow Condensed",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      var lbl = (window._lang === 'en') ? 'HIT HERE' : 'HIT ICI';
+      ctx.strokeText(lbl, zx + zw/2, zy - 4);
+      ctx.fillStyle = '#f5c518';
+      ctx.fillText(lbl, zx + zw/2, zy - 4);
       ctx.restore();
       // Update mobile targets
       var now = Date.now();
@@ -33594,32 +33651,32 @@ function _dqt_drawTargets(ctx, W, H){
       return;
     }
     var age = (now - t.born) / (t.ttl || 2000);
-    var alpha = Math.max(0.4, 1 - age);
-    var spawnRamp = Math.min(1, (now - t.born) / 200);
-    var pulse = 1 + 0.09 * spawnRamp * Math.sin(now/150);
+    var left = Math.max(0, 1 - age);
     ctx.save();
-    ctx.globalAlpha = alpha;
-    // Ring extérieur pulsant (style TARGETS)
-    ctx.beginPath();
-    if (t.shape === 'square'){
-      var sz = t.r * pulse * 1.3 * 2;
-      ctx.strokeRect(t.x - sz/2, t.y - sz/2, sz, sz);
-    } else {
-      ctx.arc(t.x, t.y, t.r * pulse * 1.3, 0, Math.PI*2);
-    }
-    ctx.strokeStyle = t.color;
-    ctx.lineWidth = 3;
-    ctx.shadowBlur = 14; ctx.shadowColor = t.color;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    // Cercle plein (ou carré plein)
+    // ★ V3 · PORT style AR _opto_doHits (ligne 37103+) : color fill + outline blanc 4px + TTL ring noir/blanc à r+9
+    // (1) Fill color à 0.92 (comme AR)
+    ctx.fillStyle = t.color; ctx.globalAlpha = 0.92;
     if (t.shape === 'square'){
       var sz2 = t.r * 2;
-      ctx.fillStyle = t.color;
       ctx.fillRect(t.x - sz2/2, t.y - sz2/2, sz2, sz2);
     } else {
-      ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2);
-      ctx.fillStyle = t.color; ctx.fill();
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // (2) Outline BLANC 4px (signature AR)
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+    if (t.shape === 'square'){
+      var sz3 = t.r * 2;
+      ctx.strokeRect(t.x - sz3/2, t.y - sz3/2, sz3, sz3);
+    } else {
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.stroke();
+    }
+    // (3) TTL countdown ring (noir 7px + blanc 4px) à r+9 — exact pattern AR
+    if (t.shape !== 'square'){
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
     }
     // Label texte si présent
     if (t.label){
@@ -33678,7 +33735,8 @@ function _dqt_analyzePose(poses){
       if (nowMs - t.born < 500) return;    // grace 500ms
       var dx = wx - t.x, dy = wy - t.y;
       var dist = Math.sqrt(dx*dx + dy*dy);
-      if (dist >= t.r * 1.2) return;
+      // ★ V3 · HOMOGÉNÉISATION AR : t.r × 2.0 (standard _opto_doHits) au lieu de 1.2 strict
+      if (dist >= t.r * 2.0) return;
       var dot = (-dx) * vx + (-dy) * vy;
       if (dot <= 0) return;
       if (dist < hitDist){ hitDist = dist; hitCandidate = t; }
@@ -33824,13 +33882,23 @@ function _dqt_stop(fromEnd){
   _dqt_running = false;
   _dqt_countdownActive = false;
   if (_dqt_rafId){ cancelAnimationFrame(_dqt_rafId); _dqt_rafId = null; }
-  if (_dqt_recActive || _dqt_startTimeoutId) _dqt_stopRec();
-  if (_dqt_stream){ _dqt_stream.getTracks().forEach(function(t){t.stop();}); _dqt_stream=null; }
-  if (typeof senseiCamStop === 'function') senseiCamStop();
-  var btn = document.getElementById('dqt_btnStart');
-  if (btn) btn.style.display = 'flex';
-  var sv = document.getElementById('dqt_btnSave');
-  if (sv && fromEnd && (_dqt_correct+_dqt_wrong)>0) sv.style.display = 'flex';
+  // ★ V3 · si session terminée naturellement : REC continue pendant end-screen
+  //   pour que les points finaux soient capturés dans la vidéo
+  var _finalize = function(){
+    if (_dqt_recActive || _dqt_startTimeoutId) _dqt_stopRec();
+    if (_dqt_stream){ _dqt_stream.getTracks().forEach(function(t){t.stop();}); _dqt_stream=null; }
+    if (typeof senseiCamStop === 'function') senseiCamStop();
+    var btn = document.getElementById('dqt_btnStart');
+    if (btn) btn.style.display = 'flex';
+    var sv = document.getElementById('dqt_btnSave');
+    if (sv && fromEnd && (_dqt_correct+_dqt_wrong)>0) sv.style.display = 'flex';
+  };
+  if (fromEnd && _dqt_canvas && _dqt_ctx && typeof window._sensei_runEndScreen === 'function'){
+    var totalQ = _dqt_correct + _dqt_wrong;
+    var pctQ = totalQ > 0 ? Math.round(_dqt_correct / totalQ * 100) : 0;
+    var avgQ = _dqt_reactTimes.length > 0 ? Math.round(_dqt_reactTimes.reduce(function(a,b){return a+b;},0) / _dqt_reactTimes.length) : 0;
+    window._sensei_runEndScreen(_dqt_canvas, _dqt_ctx, { score:_dqt_score, pct:pctQ, rt:avgQ }, _finalize);
+  } else { _finalize(); }
 }
 function _dqt_renderResults(){
   var res = document.getElementById('dqt_results');
@@ -34654,12 +34722,28 @@ function _dlim_endGame(){ _dlim_stop(true); _dlim_renderResults(); }
 function _dlim_stop(fromEnd){
   _dlim_running = false;
   if (_dlim_rafId){ cancelAnimationFrame(_dlim_rafId); _dlim_rafId = null; }
-  if (_dlim_recActive || _dlim_startTimeoutId) _dlim_stopRec();
   window._dlim_portraitMode = false;    // reset flag
-  if (!fromEnd){
+  var _finalize = function(){
+    if (_dlim_recActive || _dlim_startTimeoutId) _dlim_stopRec();
     if (_dlim_stream){ _dlim_stream.getTracks().forEach(function(t){t.stop();}); _dlim_stream = null; }
     if (typeof senseiCamStop === 'function') senseiCamStop();
-  }
+  };
+  // ★ V4 · Cohérence : DLIM a aussi son end-screen on-canvas (template posture)
+  //   Pas de score → mainValue = temps tenu en s, subMetrics = best streak + breaks
+  if (fromEnd && _dlim_canvas && _dlim_ctx && typeof window._sensei_runEndScreen === 'function'){
+    var en = window._lang === 'en';
+    window._sensei_runEndScreen(_dlim_canvas, _dlim_ctx, {
+      title: en ? 'POSTURE DONE' : 'POSTURE TERMINÉE',
+      mainValue: (_dlim_timeHeld || 0).toFixed(1) + 's',
+      mainLabel: en ? 'TIME HELD' : 'TEMPS TENU',
+      mainColor: '#ff6b35',
+      subMetrics: [
+        { value: (_dlim_bestHold || 0).toFixed(1) + 's', label: en ? 'BEST STREAK' : 'MEILLEUR STREAK', color: '#4ade80' },
+        { value: String(_dlim_breaks || 0), label: en ? 'BREAKS' : 'SORTIES', color: (_dlim_breaks || 0) === 0 ? '#4ade80' : '#ff8a94' }
+      ]
+    }, _finalize);
+  } else if (!fromEnd){ _finalize(); }
+  // Si fromEnd mais pas de canvas (safety), _finalize sera appelé par le RAF loop
 }
 function _dlim_renderResults(){
   var en = window._lang === 'en';
@@ -36087,7 +36171,8 @@ function _opto_endSession(){
       if (!_opto_recActive){ _opto_showResults(); return; }
       var t = Date.now() - _opto_outroStart;
       try { _opto_drawOutro(t); } catch(e){}
-      if (t >= 3200){ _opto_stopRec(); _opto_showResults(); return; }
+      // ★ V4 · Cohérence durée end-screen : 3.2s → 4.2s (aligne TDR + DCOG _sensei_runEndScreen)
+      if (t >= 4200){ _opto_stopRec(); _opto_showResults(); return; }
       requestAnimationFrame(outro);
     })();
     return;
@@ -39904,10 +39989,17 @@ function _opto_drawGonogo(W, H){
     var pop = (age < 180) ? (1 + 0.4*(1 - age/180)) : 1;
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
     ctx.beginPath(); ctx.arc(tx, ty, tR*1.7*pop, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = c.hex;
+    ctx.fillStyle = c.hex; ctx.globalAlpha = 0.92;
     ctx.beginPath(); ctx.arc(tx, ty, tR*pop, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(tx, ty, tR*pop, 0, Math.PI*2); ctx.stroke();
+    // ★ V3 · TTL countdown ring (noir 7px + blanc 4px) à r+9 — style AR
+    var ttlLeft = Math.max(0, 1 - age / _AR_GN_TTL);
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(tx, ty, tR*pop + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*ttlLeft); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(tx, ty, tR*pop + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*ttlLeft); ctx.stroke();
   }
   // ── Rond consigne à GAUCHE : montre la COMMANDE annoncée (côté + couleur) ──
   var cD = Math.min(W*0.22, H*0.30, 220);
@@ -40410,31 +40502,44 @@ window._sensei_recPreWarm = function(canvas){
   if (typeof MediaRecorder === 'undefined') return;
   if (!canvas || typeof canvas.captureStream !== 'function') return;
   try {
-    // ★ V3 · FIX "1er REC va trop vite" — cause racine : _td_recDestination
-    //   (MediaStreamDestination AudioContext) créé en lazy init au 1er appel de
-    //   _td_combineStreamWithAudio. 1er REC = création lente → header WebM corrompu
-    //   → playback accéléré. Solution : forcer la création dans le pre-warm + chauffer
-    //   la chaîne complète video+audio comme un vrai REC.
-    // ─── (1) Réveil audio (user gesture propagé jusqu'ici) ───
+    // ═══════════════════════════════════════════════════════════════════════
+    // V4 · DUPLICATION DU 2e REC (approche "shadow REC")
+    // ──────────────────────────────────────────────────────────────────────
+    // Cause racine confirmée par le user : "le 2e REC est toujours conforme".
+    // La cause n'est pas juste _td_recDestination : c'est que le navigateur
+    // doit faire un CYCLE COMPLET captureStream → audio → MediaRecorder →
+    // start → dataavailable → stop pour que les timestamps WebM soient
+    // calibrés. Les pré-warms courts (200ms/350ms) ne déclenchent PAS le 1er
+    // dataavailable → pipeline pas calibrée → 1er vrai REC a des timestamps
+    // wrong → playback accéléré.
+    //
+    // Solution V4 : faire un VRAI REC SHADOW (1.2 secondes) qui :
+    //   - utilise le MÊME canvas (pas un autre trouvé par querySelector)
+    //   - utilise la MÊME chaîne audio (combineStreamWithAudio)
+    //   - utilise les MÊMES mime + bitrates
+    //   - LAISSE le 1er dataavailable fire (timeslice 500 ms × 2+ events)
+    //   - stop proprement et jette les chunks
+    // Résultat : le vrai REC est en fait un "3e REC" du point de vue du
+    // navigateur → les timestamps sont corrects dès le 1er clic utilisateur.
+    // ═══════════════════════════════════════════════════════════════════════
+    // (1) Réveil audio (user gesture propagé jusqu'ici)
     try {
       var _ac = (typeof _td_getAudioCtx === 'function') ? _td_getAudioCtx() : null;
       if (_ac && _ac.state === 'suspended' && typeof _ac.resume === 'function') _ac.resume();
     } catch(e){}
-    // ─── (2) FORCE création lazy de _td_recDestination (le vrai fix) ───
+    // (2) FORCE création lazy de _td_recDestination
     try {
       if (typeof _td_getRecDestination === 'function') _td_getRecDestination();
     } catch(e){}
-    // ─── (3) Flush frame noire pour amorcer le pipeline vidéo ───
+    // (3) Flush frame noire pour amorcer le pipeline vidéo
     try {
       var _cx = canvas.getContext('2d');
       if (_cx){ _cx.save(); _cx.globalAlpha = 0.01; _cx.fillStyle = '#000';
                 _cx.fillRect(0,0,canvas.width,canvas.height); _cx.restore(); }
     } catch(e){}
-    // ─── (4) Capture canvas + fusion audio (même chaîne que le vrai REC) ───
+    // (4) Capture canvas + fusion audio (CHAÎNE COMPLÈTE identique au vrai REC)
     var stream = canvas.captureStream(30);
     if (!stream) return;
-    // ★ CRITIQUE : fusionner l'audio comme le vrai REC pour chauffer toute la chaîne
-    //   (audio tracks, mux audio+video, encoder audio Opus/AAC...)
     if (typeof _td_combineStreamWithAudio === 'function'){
       try { stream = _td_combineStreamWithAudio(stream); } catch(e){}
     }
@@ -40443,12 +40548,18 @@ window._sensei_recPreWarm = function(canvas){
     try { r = mime ? new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:5000000, audioBitsPerSecond:128000 })
                     : new MediaRecorder(stream, { videoBitsPerSecond:5000000, audioBitsPerSecond:128000 }); }
     catch(e){ try { r = new MediaRecorder(stream); } catch(e2){ return; } }
-    // ─── (5) Démarre + stoppe immédiatement — toute la chaîne s'initialise ───
-    //   Timeslice 100ms + durée totale 350ms (au lieu de 200ms) pour laisser
-    //   le mux écrire un vrai header audio+video + libérer avant le vrai REC.
-    try { r.start(100); } catch(e){ return; }
+    // ★ CRITIQUE V4 : attacher ondataavailable pour que le navigateur consomme
+    //   réellement les chunks (sans handler, certaines impl évitent de muxer)
+    var _dataChunks = [];
+    r.ondataavailable = function(ev){ if (ev.data && ev.data.size > 0) _dataChunks.push(ev.data); };
+    r.onerror = function(){};
+    // (5) Démarre un cycle REC complet : 1200 ms avec timeslice 400 ms
+    //     → dataavailable fire au moins 2-3 fois → mux calibré → header stable
+    try { r.start(400); } catch(e){ return; }
     setTimeout(function(){
       try { if (r.state !== 'inactive') r.stop(); } catch(e){}
+      // Jette les chunks (REC shadow, invisible utilisateur)
+      _dataChunks = null;
       try {
         // Coupe UNIQUEMENT les video tracks du stream warmup. Les audio tracks viennent
         // de _td_recDestination (singleton partagé) — les stopper CASSE le vrai REC.
@@ -40456,7 +40567,7 @@ window._sensei_recPreWarm = function(canvas){
         for (var ti=0; ti<vtracks.length; ti++) vtracks[ti].stop();
       } catch(e){}
       window._sensei_recWarmedUp = true;
-    }, 350);
+    }, 1200);
   } catch(e){}
 };
 
@@ -42319,59 +42430,130 @@ function _tdr_endScreenLoop() {
   requestAnimationFrame(_tdr_endScreenLoop);
 }
 
-function _tdr_drawEndScreen() {
-  var ctx = _tdr_ctx, cv = _tdr_canvas;
-  if (!ctx || !cv) return;
+/* ═══════════════════════════════════════════════════════════════════════════
+   ★ V3 · SHARED END-SCREEN HELPER — patron TDR factorisé pour DCOG + TDR
+   ──────────────────────────────────────────────────────────────────────────
+   Usage : window._sensei_showEndScreen(ctx, canvas, data) où data = {
+     score, pct?, rt?, title?, born
+   }. Appelé en boucle RAF par la fonction loop du drill tant que !expired.
+   Durée visible : 4.2 s. Fade-in 300 ms.
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* ★ V3 · Wrapper RAF loop universel pour le end-screen.
+   Usage : _sensei_runEndScreen(canvas, ctx, {score,pct?,rt?,title?}, onDone)
+   onDone est appelé après 4.2 s (auto-fin). */
+window._sensei_runEndScreen = function(canvas, ctx, data, onDone){
+  if (!canvas || !ctx){ if (onDone) onDone(); return; }
+  data.born = Date.now();
+  var loop = function(){
+    try {
+      if (!window._sensei_drawEndScreen(ctx, canvas, data)){
+        if (onDone) onDone();
+        return;
+      }
+    } catch(e){ if (onDone) onDone(); return; }
+    requestAnimationFrame(loop);
+  };
+  loop();
+};
+
+window._sensei_drawEndScreen = function(ctx, cv, D){
+  if (!ctx || !cv || !D) return false;
   var W = cv.width, H = cv.height, en = window._lang === 'en';
-  var D = window._tdr_endScreenData;
-  // Garde le dernier frame vidéo et superpose le end-screen par-dessus
   var age = Date.now() - D.born;
-  var fadeIn = Math.min(1, age / 300);   // apparition douce 300 ms
+  if (age > 4200) return false;
+  var fadeIn = Math.min(1, age / 300);
   ctx.save();
-  // Voile foncé
   ctx.fillStyle = 'rgba(0,0,0,' + (0.72 * fadeIn).toFixed(3) + ')';
   ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = fadeIn;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  // Titre "SESSION TERMINÉE"
+  // Titre
   var titleFs = Math.round(H * 0.075);
   ctx.font = 'bold ' + titleFs + 'px "Bebas Neue",sans-serif';
   ctx.lineWidth = Math.max(4, titleFs * 0.08); ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-  var titleTxt = en ? 'SESSION DONE' : 'SESSION TERMINÉE';
-  ctx.strokeText(titleTxt, W/2, H*0.22);
+  var titleTxt = D.title || (en ? 'SESSION DONE' : 'SESSION TERMINÉE');
+  ctx.strokeText(titleTxt, W/2, H*0.19);
   ctx.fillStyle = '#4ade80';
-  ctx.fillText(titleTxt, W/2, H*0.22);
-  // Grand SCORE
-  var scoreFs = Math.round(H * 0.18);
+  ctx.fillText(titleTxt, W/2, H*0.19);
+  // ★ V4 · support D.mainValue + D.mainLabel pour drill sans score (DLIM temps tenu, etc.)
+  var mainValue = (typeof D.mainValue !== 'undefined') ? D.mainValue : D.score;
+  var mainLabel = D.mainLabel || (en ? 'SCORE' : 'SCORE');
+  var mainColor = D.mainColor || '#f5c518';
+  // Score/valeur géant
+  var scoreFs = Math.round(H * 0.16);
   ctx.font = 'bold ' + scoreFs + 'px "Bebas Neue",sans-serif';
   ctx.lineWidth = Math.max(5, scoreFs * 0.08); ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-  ctx.strokeText(String(D.score), W/2, H*0.44);
-  ctx.fillStyle = '#f5c518';
-  ctx.fillText(String(D.score), W/2, H*0.44);
-  // Label SCORE
+  ctx.strokeText(String(mainValue), W/2, H*0.40);
+  ctx.fillStyle = mainColor;
+  ctx.fillText(String(mainValue), W/2, H*0.40);
+  // Label
   var lblFs = Math.round(H * 0.035);
   ctx.font = 'bold ' + lblFs + 'px "Barlow Condensed",sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.fillText(en ? 'SCORE' : 'SCORE', W/2, H*0.57);
-  // Grid 2 colonnes : ACCURACY + REACTION
-  var metricY = H*0.70;
-  var metricFs = Math.round(H*0.065);
-  ctx.font = 'bold ' + metricFs + 'px "Bebas Neue",sans-serif';
-  var pctCol = D.pct >= 80 ? '#4ade80' : D.pct >= 50 ? '#f5c518' : '#ff8a94';
-  ctx.lineWidth = Math.max(3, metricFs*0.08); ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-  ctx.strokeText(D.pct + '%', W*0.33, metricY);
-  ctx.fillStyle = pctCol;
-  ctx.fillText(D.pct + '%', W*0.33, metricY);
-  var rtTxt = D.rt > 0 ? (D.rt + 'ms') : '--';
-  ctx.strokeText(rtTxt, W*0.67, metricY);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(rtTxt, W*0.67, metricY);
-  var subFs = Math.round(H*0.028);
-  ctx.font = 'bold ' + subFs + 'px "Barlow Condensed",sans-serif';
-  ctx.fillStyle = 'rgba(255,255,255,0.65)';
-  ctx.fillText(en ? 'ACCURACY' : 'PRÉCISION', W*0.33, metricY + metricFs*0.72);
-  ctx.fillText(en ? 'REACTION' : 'RÉACTION', W*0.67, metricY + metricFs*0.72);
+  ctx.fillText(mainLabel, W/2, H*0.51);
+  // Metrics (facultatives)
+  var hasPct = typeof D.pct === 'number';
+  var hasRt = typeof D.rt === 'number' && D.rt > 0;
+  var hasSub = D.subMetrics && D.subMetrics.length > 0;
+  if (hasSub){
+    // ★ V4 · subMetrics = [{value, label, color?}] pour drills custom (DLIM)
+    var sy = H*0.65, sfs = Math.round(H*0.062), slf = Math.round(H*0.026);
+    var n = D.subMetrics.length;
+    D.subMetrics.forEach(function(sm, idx){
+      var sx = W * ((idx + 0.5) / n);
+      ctx.font = 'bold ' + sfs + 'px "Bebas Neue",sans-serif';
+      ctx.lineWidth = Math.max(3, sfs*0.08); ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+      ctx.strokeText(String(sm.value), sx, sy);
+      ctx.fillStyle = sm.color || '#ffffff';
+      ctx.fillText(String(sm.value), sx, sy);
+      ctx.font = 'bold ' + slf + 'px "Barlow Condensed",sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillText(sm.label, sx, sy + sfs*0.72);
+    });
+  } else if (hasPct || hasRt){
+    var metricY = H*0.66;
+    var metricFs = Math.round(H*0.062);
+    ctx.font = 'bold ' + metricFs + 'px "Bebas Neue",sans-serif';
+    ctx.lineWidth = Math.max(3, metricFs*0.08); ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+    var subFs = Math.round(H*0.026);
+    if (hasPct && hasRt){
+      var pctCol = D.pct >= 80 ? '#4ade80' : D.pct >= 50 ? '#f5c518' : '#ff8a94';
+      ctx.strokeText(D.pct + '%', W*0.33, metricY); ctx.fillStyle = pctCol; ctx.fillText(D.pct + '%', W*0.33, metricY);
+      ctx.strokeText(D.rt + 'ms', W*0.67, metricY); ctx.fillStyle = '#ffffff'; ctx.fillText(D.rt + 'ms', W*0.67, metricY);
+      ctx.font = 'bold ' + subFs + 'px "Barlow Condensed",sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillText(en ? 'ACCURACY' : 'PRÉCISION', W*0.33, metricY + metricFs*0.72);
+      ctx.fillText(en ? 'REACTION' : 'RÉACTION', W*0.67, metricY + metricFs*0.72);
+    } else if (hasPct){
+      var pctCol2 = D.pct >= 80 ? '#4ade80' : D.pct >= 50 ? '#f5c518' : '#ff8a94';
+      ctx.strokeText(D.pct + '%', W/2, metricY); ctx.fillStyle = pctCol2; ctx.fillText(D.pct + '%', W/2, metricY);
+      ctx.font = 'bold ' + subFs + 'px "Barlow Condensed",sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillText(en ? 'ACCURACY' : 'PRÉCISION', W/2, metricY + metricFs*0.72);
+    } else {
+      ctx.strokeText(D.rt + 'ms', W/2, metricY); ctx.fillStyle = '#ffffff'; ctx.fillText(D.rt + 'ms', W/2, metricY);
+      ctx.font = 'bold ' + subFs + 'px "Barlow Condensed",sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillText(en ? 'REACTION' : 'RÉACTION', W/2, metricY + metricFs*0.72);
+    }
+  }
+  // ★ V4 · Branding SENSEI BLACKBELT (cohérent avec _opto_drawOutro)
+  ctx.fillStyle = '#f5c518';
+  ctx.font = 'bold ' + Math.round(H*0.042) + 'px "Bebas Neue",sans-serif';
+  ctx.fillText('SENSEI BLACKBELT', W/2, H*0.87);
+  ctx.fillStyle = 'rgba(230,233,242,0.55)';
+  ctx.font = 'bold ' + Math.round(H*0.022) + 'px "Barlow Condensed",sans-serif';
+  ctx.fillText(en ? 'TRAIN YOUR EYES. TRAIN YOUR GAME.' : 'ENTRAÎNE TES YEUX. ENTRAÎNE TON JEU.', W/2, H*0.925);
   ctx.restore();
+  return true;
+};
+
+function _tdr_drawEndScreen() {
+  // ★ V4 · Refactor : délègue au helper partagé _sensei_drawEndScreen
+  //   (dédoublonnage + alignement cohérence avec DCOG DQT/DQA/DRSW/DCRC)
+  if (typeof window._sensei_drawEndScreen === 'function'){
+    window._sensei_drawEndScreen(_tdr_ctx, _tdr_canvas, window._tdr_endScreenData);
+  }
 }
 
 function _tdr_showResults(score, hits, total, avgRT) {
@@ -43326,6 +43508,18 @@ function _opto_drawGeo(W, H){
     if (t.hit || t.wrongHit) continue;
     if (_opto_geo_kind === '2d') _opto_geo_draw2DShape(ctx, t.x, t.y, t.r*0.95, t.shape.k);
     else _opto_geo_draw3DSolid(ctx, t.x, t.y, t.r*0.85, t.shape.k, _opto_geo_rot);
+    // ★ V3 · TTL countdown ring style AR (noir 7px + blanc 4px) à r+9
+    //   Rend la cible GEO visuellement cohérente avec AR malgré la forme géométrique.
+    if (_opto_geo_target && _opto_geo_askTs){
+      var geoAge = now - _opto_geo_askTs;
+      var geoLeft = Math.max(0, 1 - geoAge / _OPTO_GEO_TTL);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*geoLeft); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*geoLeft); ctx.stroke();
+      ctx.restore();
+    }
   }
   // ── LÉGENDE on-canvas (recordable) ──
   //   V2 : LÉGENDE MULTI-RANGÉES quand pool > 7 formes (2D=14, 3D=9).
@@ -48901,21 +49095,26 @@ function senseiCamShow(mod,stream){
   _scam.video.muted=true;
   _scam.video.onloadedmetadata=function(){
     _scam.video.play();
-    // ★ PRE-WARM MediaRecorder (Option C) : chauffe la pipeline pendant que
-    //   l'utilisateur se positionne. Au 1er REC, la chaîne est déjà prête
-    //   → démarrage garanti au 1er clic. Guard interne _sensei_recWarmedUp.
+    // ★ V4 · PRE-WARM MediaRecorder = DUPLICATION DU 2e REC
+    //   Au lieu d'un flush court, on fait un VRAI cycle REC shadow de 1.2s
+    //   pour calibrer les timestamps WebM (cause racine "1er REC va trop vite").
+    //   Triggered 800ms après video ready (au lieu de 1200) pour anticiper
+    //   le clic REC utilisateur. Guard _sensei_recWarmedUp empêche double.
     setTimeout(function(){
       try {
         if (typeof window._sensei_recPreWarm !== 'function') return;
-        // Récupère le canvas du drill actif (ordre de priorité par cas d'usage)
-        var _cvs = window._opto_canvas || window._tdr_canvas || window._tdrc_canvas
+        // Récupère le canvas du drill actif (ordre de priorité par cas d'usage).
+        // ★ V4 · PRIORITÉ au canvas _scam (toujours actif après onloadedmetadata)
+        //   pour éviter de chauffer un canvas inactif/pas encore attaché.
+        var _cvs = _scam.canvas
+                 || window._opto_canvas || window._tdr_canvas || window._tdrc_canvas
                  || window._dcrc_canvas || window._drsw_canvas || window._dqa_canvas
                  || window._dqt_canvas || window._dlim_canvas || window._tsym_canvas
                  || document.getElementById('sensei-cam-canvas')
                  || document.querySelector('canvas');
         if (_cvs) window._sensei_recPreWarm(_cvs);
       } catch(e){}
-    }, 1200);
+    }, 800);  // ★ V4 : réduit de 1200 → 800 ms (pre-warm fera son propre cycle 1.2s)
     // ── Forçage paysage natif : si iOS est verrouillé portrait, on rotate l'overlay
     //    EXCEPTION LIMBO L1/L3 : respecte le portrait naturel (phone vertical)
     var iw = window.innerWidth, ih = window.innerHeight;
