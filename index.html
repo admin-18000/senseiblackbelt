@@ -2849,7 +2849,8 @@ window._dojoBackHome = function(){
           <option value="G8">G8 · Pattern Violation (toucher si rupture)</option>
           <option value="E3">E3 · Reaction Ladder (TTL raccourcit)</option>
           <option value="A9">A9 · Flash Detection (cible brève)</option>
-          <option value="A7">A7 · Target Tracking (cible mobile → zone)</option>
+          <option value="A7">A7 · Target Tracking H (cible horizontale → zone)</option>
+          <option value="A7V">A7-V · Target Tracking V (cible verticale → zone)</option>
           <option value="F4">F4 · Hand-Stimulus (couleur = main dribble)</option>
         </select>
         <div id="dqt_drillDesc" style="margin-top:6px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5;padding:0 2px">Touche les cibles vertes · ne touche PAS les rouges (inhibition).</div>
@@ -2953,7 +2954,8 @@ window._dojoBackHome = function(){
         <div>
           <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:4px">TRAJECTOIRE</div>
           <div style="display:flex;gap:4px">
-            <button class="vma-traj-btn" data-traj="linear" onclick="_vma_setTrajectory('linear')" style="flex:1;padding:6px;border-radius:5px;border:1px solid rgba(100,180,255,.5);background:rgba(100,180,255,.15);color:#64b4ff;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">LINÉAIRE</button>
+            <button class="vma-traj-btn" data-traj="linear" onclick="_vma_setTrajectory('linear')" style="flex:1;padding:6px;border-radius:5px;border:1px solid rgba(100,180,255,.5);background:rgba(100,180,255,.15);color:#64b4ff;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">LIN. H</button>
+            <button class="vma-traj-btn" data-traj="vertical" onclick="_vma_setTrajectory('vertical')" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">LIN. V</button>
             <button class="vma-traj-btn" data-traj="arc"    onclick="_vma_setTrajectory('arc')" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">ARC</button>
           </div>
         </div>
@@ -33368,6 +33370,73 @@ var _DQT_DRILLS = {
       });
     }
   },
+  // ★ V3 · A7-V · TARGET TRACKING VERTICAL · duplication A7 avec axe Y (anticipation verticale : rebonds, shots, alley-oops)
+  'A7V': {
+    desc_fr: 'Cible mobile VERTICALE · touche QUAND elle entre dans la zone jaune horizontale centrale.',
+    desc_en: 'Vertical moving target · touch WHEN it enters the yellow horizontal center zone.',
+    hint: function(){ return window._lang==='en' ? 'ENTER ZONE → TOUCH' : 'ENTRE ZONE → TOUCHE'; },
+    maxTargets: 1, spawnIntervalMs: 3500, ttl: 3200,
+    spawn: function(W, H, state){
+      var r = Math.round(Math.min(W*0.055, H*0.09));
+      var z = _dqt_zone(W, H);
+      // Spawn haut OU bas (50/50)
+      var y = Math.random() < 0.5 ? z.yMin+r : z.yMax-r;
+      var x = z.xMin+r+Math.random()*(z.xMax-z.xMin-2*r);
+      var vy = (y < H/2 ? 1 : -1) * (120 + Math.random()*80) / 1000;    // px/ms vertical
+      var t = _dqt_spawnAt(x, y, r, { color: '#2dc653', isGo:true, vx:0, vy:vy, mobile:true });
+      return t;
+    },
+    evaluate: function(t, state){
+      // Hit uniquement si cible dans la zone jaune horizontale centrale (±H×0.10 du centre)
+      var H = _dqt_canvas.height;
+      return Math.abs(t.y - H/2) < H*0.10;
+    },
+    onFrame: function(ctx, W, H, state){
+      // ★ Zone jaune HORIZONTALE centrée (rotation 90° de la zone verticale A7)
+      ctx.save();
+      var zy = H/2 - H*0.10;
+      var zx = W*0.22;
+      var zw = W*0.56;
+      var zh = H*0.20;
+      // Fond jaune translucide
+      ctx.fillStyle = 'rgba(245,197,24,0.08)';
+      ctx.fillRect(zx, zy, zw, zh);
+      // Contour blanc épais (base)
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([]);
+      ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 8;
+      ctx.strokeRect(zx, zy, zw, zh);
+      // Contour jaune vif par-dessus (glow)
+      ctx.shadowColor = '#f5c518'; ctx.shadowBlur = 16;
+      ctx.strokeStyle = '#f5c518';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeRect(zx, zy, zw, zh);
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+      // Label "HIT ICI" à gauche de la zone (hors zone pour pas masquer la cible)
+      var fs = Math.max(14, Math.round(H*0.028));
+      ctx.font = 'bold ' + fs + 'px "Barlow Condensed",sans-serif';
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      var lbl = (window._lang === 'en') ? 'HIT HERE' : 'HIT ICI';
+      ctx.strokeText(lbl, zx - 8, zy + zh/2);
+      ctx.fillStyle = '#f5c518';
+      ctx.fillText(lbl, zx - 8, zy + zh/2);
+      ctx.restore();
+      // Update mobile targets (axe Y uniquement, bounce vertical)
+      var now = Date.now();
+      _dqt_targets.forEach(function(t){
+        if (t.mobile && !t.hit && !t.wrongHit){
+          var dt = now - (t._lastUpd || t.born);
+          t._lastUpd = now;
+          t.y += t.vy * dt;
+          if (t.y < t.r || t.y > H - t.r){ t.vy = -t.vy; }
+        }
+      });
+    }
+  },
   'F4': {   // Hand-Stimulus Mapping — couleur signale la main qui dribble
     desc_fr: 'ROUGE = dribble main DROITE · BLEU = dribble main GAUCHE.',
     desc_en: 'RED = dribble RIGHT hand · BLUE = dribble LEFT hand.',
@@ -39590,19 +39659,31 @@ function _vma_targetRadiusPx(W){
 function _vma_pendulumPos(tMs, W, H){
   // ★ UX V2 : centre vertical descendu à H*0.58 pour libérer la zone HUD
   //   SCORE/CHRONO (H*0.27-H*0.33) · plus aucune collision
+  // ★ V3 : support LINÉAIRE VERTICAL en plus de linéaire H et arc
   var T = _vma_periodMs();
   var phase = (tMs % T) / T;
   var osc = Math.sin(phase * Math.PI * 2);
-  var x = W*0.5 + osc * W*0.35;
-  var y;
-  if (window._vma_trajectory === 'linear') y = H*0.58;
-  else y = H*0.58 + Math.abs(osc) * H*0.15 - H*0.08;
+  var x, y;
+  if (window._vma_trajectory === 'vertical'){
+    // Oscillation VERTICALE pure : x fixe au centre, y varie ±H*0.30
+    x = W*0.5;
+    y = H*0.58 + osc * H*0.30;
+  } else if (window._vma_trajectory === 'arc'){
+    x = W*0.5 + osc * W*0.35;
+    y = H*0.58 + Math.abs(osc) * H*0.15 - H*0.08;
+  } else {
+    // 'linear' (horizontal, défaut)
+    x = W*0.5 + osc * W*0.35;
+    y = H*0.58;
+  }
   return { x:x, y:y, phase:phase, osc:osc };
 }
 function _vma_targetPos(W, H){
   // ★ UX V2 : cible descendue à H*0.58 (sous HUD)
+  // ★ V3 : vertical → cible au centre (le pendule y passe à phase=0.5 et phase=1)
+  if (window._vma_trajectory === 'vertical') return { x:W*0.5, y:H*0.58 };
   if (window._vma_trajectory === 'linear') return { x:W*0.5, y:H*0.58 };
-  else return { x:W*0.5, y:H*0.58 - H*0.08 };
+  return { x:W*0.5, y:H*0.58 - H*0.08 };  // arc
 }
 function _vma_timeToTarget(tMs){
   var T = _vma_periodMs();
@@ -39700,6 +39781,9 @@ function _opto_drawVma(W, H){
   ctx.setLineDash([6, 10]);
   if (window._vma_trajectory === 'linear'){
     ctx.beginPath(); ctx.moveTo(W*0.15, H*0.58); ctx.lineTo(W*0.85, H*0.58); ctx.stroke();
+  } else if (window._vma_trajectory === 'vertical'){
+    // ★ V3 · guide vertical centré à x=W*0.5
+    ctx.beginPath(); ctx.moveTo(W*0.5, H*0.28); ctx.lineTo(W*0.5, H*0.88); ctx.stroke();
   } else {
     ctx.beginPath();
     for (var i=0; i<=40; i++){
@@ -39712,7 +39796,7 @@ function _opto_drawVma(W, H){
   }
   ctx.setLineDash([]);
 
-  // ═════ 3. FICELLE / RAIL (TOUJOURS VISIBLE dans les 2 modes) ═════
+  // ═════ 3. FICELLE / RAIL (TOUJOURS VISIBLE dans les 3 modes) ═════
   if (window._vma_trajectory === 'arc'){
     // Pendule de Foucault : ficelle verticale depuis pivot haut (W*0.5, 0)
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
@@ -39722,6 +39806,39 @@ function _opto_drawVma(W, H){
     // Pivot marker (petit rond blanc en haut)
     ctx.fillStyle = 'rgba(255,255,255,0.95)';
     ctx.beginPath(); ctx.arc(W*0.5, 4, 6, 0, Math.PI*2); ctx.fill();
+  } else if (window._vma_trajectory === 'vertical'){
+    // ★ V3 · RAIL VERTICAL (90° rotation du rail linéaire H)
+    //   Rail à gauche du pendule (x = W*0.42), de H*0.28 à H*0.88
+    //   Chariot glisse haut/bas, connecteur horizontal rail→pendule
+    var railX = W*0.42;
+    // Rail principal vertical
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
+    ctx.beginPath(); ctx.moveTo(railX, H*0.28); ctx.lineTo(railX, H*0.88); ctx.stroke();
+    ctx.shadowBlur = 0;
+    // Supports haut/bas (petits traits horizontaux)
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(railX, H*0.28 - 3, 10, 6);
+    ctx.fillRect(railX, H*0.88 - 3, 10, 6);
+    // Chariot vertical (même proportions que linéaire H, tourné 90°)
+    var chWv = Math.max(11, W*0.008);   // épaisseur du chariot (hauteur horiz → largeur verti)
+    var chHv = Math.max(26, W*0.018);   // longueur du chariot
+    var wRv = Math.max(4, W*0.0035);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.fillRect(railX, p.y - chHv/2, chWv, chHv);
+    // Roues (à droite du chariot pour qu'elles ne débordent pas sur le rail)
+    ctx.beginPath();
+    ctx.arc(railX + chWv + wRv*0.6, p.y - chHv*0.3, wRv, 0, Math.PI*2);
+    ctx.arc(railX + chWv + wRv*0.6, p.y + chHv*0.3, wRv, 0, Math.PI*2);
+    ctx.fill();
+    // Connecteur horizontal chariot → pendule (jusqu'à x=W*0.5)
+    ctx.strokeStyle = 'rgba(255,255,255,0.90)'; ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 3;
+    ctx.beginPath();
+    ctx.moveTo(railX + chWv, p.y);
+    ctx.lineTo(p.x - Math.min(W,H)*0.034, p.y);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
   } else {
     // Translation horizontale : rail au-dessus + chariot + connecteur vertical
     // ★ V2 : railY descendu à H*0.46 (suit descente cible à H*0.58)
