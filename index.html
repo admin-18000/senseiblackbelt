@@ -2928,6 +2928,7 @@ window._dojoBackHome = function(){
           <option value="bead">A7-BEAD · COLOR BEAD ROD · HORIZONTAL (annonce couleur · saccade yeux)</option>
           <option value="bead-v">A7-BEAD · COLOR BEAD ROD · VERTICAL (annonce couleur · saccade yeux)</option>
           <option value="vma">VMA · VISUOMOTOR ANTICIPATION (pendule · précision timing)</option>
+          <option value="vst">VST · VISION STICK TRAINING (stick virtuel · dribble · lecture)</option>
         </select>
         <div id="opto_drillDesc" style="margin-top:6px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5;padding:0 2px">Lis les chiffres qui défilent en bas de l'écran · tête haute (pitch < 15°) · mesure : nb de chiffres lus + pitch max.</div>
       </div>
@@ -2964,6 +2965,45 @@ window._dojoBackHome = function(){
           <div style="display:flex;gap:4px">
             <button class="vma-drib-btn" data-drib="off" onclick="_vma_setDribble(false)" style="flex:1;padding:6px;border-radius:5px;border:1px solid rgba(100,180,255,.5);background:rgba(100,180,255,.15);color:#64b4ff;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">OFF</button>
             <button class="vma-drib-btn" data-drib="on"  onclick="_vma_setDribble(true)" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">ON · dual-task</button>
+          </div>
+        </div>
+      </div>
+      <!-- ★ VST · VISION STICK TRAINING — bloc config dédié (visible uniquement si drill=vst) -->
+      <div id="opto_vstBlock" style="display:none;flex-direction:column;gap:8px;padding:8px 10px;background:rgba(168,85,247,.06);border:1px solid rgba(168,85,247,.3);border-radius:6px">
+        <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700">⚙️ VST CONFIG</div>
+        <div>
+          <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:4px">CONTENU</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="vst-mode-btn" data-mode="numbers" onclick="_vst_setContent('numbers')" style="flex:1;min-width:60px;padding:6px;border-radius:5px;border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.15);color:#a855f7;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">NOMBRES</button>
+            <button class="vst-mode-btn" data-mode="colors"  onclick="_vst_setContent('colors')" style="flex:1;min-width:60px;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">COULEURS</button>
+            <button class="vst-mode-btn" data-mode="stroop"  onclick="_vst_setContent('stroop')" style="flex:1;min-width:60px;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">STROOP</button>
+            <button class="vst-mode-btn" data-mode="symbols" onclick="_vst_setContent('symbols')" style="flex:1;min-width:60px;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">SYMBOLES</button>
+            <button class="vst-mode-btn" data-mode="arrows"  onclick="_vst_setContent('arrows')" style="flex:1;min-width:60px;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">FLÈCHES</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:4px">POSITION</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="vst-pos-btn" data-pos="center" onclick="_vst_setPosition('center')" style="flex:1;min-width:55px;padding:6px;border-radius:5px;border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.15);color:#a855f7;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">CENTRE</button>
+            <button class="vst-pos-btn" data-pos="left"   onclick="_vst_setPosition('left')" style="flex:1;min-width:55px;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">GAUCHE</button>
+            <button class="vst-pos-btn" data-pos="right"  onclick="_vst_setPosition('right')" style="flex:1;min-width:55px;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">DROITE</button>
+            <button class="vst-pos-btn" data-pos="random" onclick="_vst_setPosition('random')" style="flex:1;min-width:55px;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">RANDOM</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:4px">TAILLE (accommodation)</div>
+          <div style="display:flex;gap:4px">
+            <button class="vst-sz-btn" data-sz="near" onclick="_vst_setSize('near')" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">PROCHE</button>
+            <button class="vst-sz-btn" data-sz="normal" onclick="_vst_setSize('normal')" style="flex:1;padding:6px;border-radius:5px;border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.15);color:#a855f7;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">NORMAL</button>
+            <button class="vst-sz-btn" data-sz="far" onclick="_vst_setSize('far')" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">LOIN</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:4px">⚡ VITESSE (surlignage)</div>
+          <div style="display:flex;gap:4px">
+            <button class="vst-sp-btn" data-sp="easy" onclick="_vst_setSpeed('easy')" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">🟢 EASY · 2s</button>
+            <button class="vst-sp-btn" data-sp="med"  onclick="_vst_setSpeed('med')" style="flex:1;padding:6px;border-radius:5px;border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.15);color:#a855f7;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">🟡 MED · 1.3s</button>
+            <button class="vst-sp-btn" data-sp="hard" onclick="_vst_setSpeed('hard')" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">🔥 HARD · 0.8s</button>
           </div>
         </div>
       </div>
@@ -34957,13 +34997,18 @@ window._opto_setMode = function(m){
     geo3d:  en ? 'GEO-3D · Platonic solids recognition — command names a polyhedron (tetrahedron, cube, octahedron, dodecahedron, icosahedron) rendered in isometric projection with rotation. 3D mental rotation + spatial cognition.'
               : 'GEO-3D · Reconnaissance des polyèdres de Platon — la consigne nomme un solide (tétraèdre, cube, octaèdre, dodécaèdre, icosaèdre) affiché en projection isométrique avec rotation. Rotation mentale 3D + cognition spatiale.',
     vma:    en ? 'VMA · Visuomotor Anticipation — a pendulum oscillates across the screen. Hit the target ONLY when the pendulum crosses it. PERFECT ±80ms · GOOD ±180ms · MISS beyond. Measures anticipation precision (ms deviation). Optional + DRIBBLE for dual-task.'
-              : 'VMA · Anticipation visuomotrice — un pendule oscille à l\'écran. Touche la cible UNIQUEMENT quand le pendule la traverse. PERFECT ±80ms · GOOD ±180ms · MISS au-delà. Mesure la précision d\'anticipation (ms de déviation). Option + DRIBBLE pour dual-task.'
+              : 'VMA · Anticipation visuomotrice — un pendule oscille à l\'écran. Touche la cible UNIQUEMENT quand le pendule la traverse. PERFECT ±80ms · GOOD ±180ms · MISS au-delà. Mesure la précision d\'anticipation (ms de déviation). Option + DRIBBLE pour dual-task.',
+    vst:    en ? 'VST · Vision Stick Training — a virtual stick displays items (numbers, colors, Stroop, symbols, arrows). The current item is highlighted and advances automatically. Tap the HIGHLIGHTED item while dribbling continuously. Speed = EASY 2s / MED 1.3s / HARD 0.8s per item. Position (CENTER/LEFT/RIGHT/RANDOM) and SIZE (NEAR/NORMAL/FAR) train different oculomotor skills (central focus · peripheral · accommodation).'
+              : 'VST · Vision Stick Training — un stick virtuel affiche des items (nombres, couleurs, Stroop, symboles, flèches). L\'item actif est surligné et avance automatiquement. Touche l\'item SURLIGNÉ tout en dribblant en continu. Vitesse = EASY 2s / MED 1.3s / HARD 0.8s par item. Position (CENTRE/GAUCHE/DROITE/RANDOM) et TAILLE (PROCHE/NORMAL/LOIN) entraînent différentes compétences oculomotrices (focus central · périphérique · accommodation).'
   };
   var el = document.getElementById('opto_drillDesc');
   if (el && d[m]) el.textContent = d[m];
   // ★ VMA : affiche le bloc config dédié uniquement si drill = vma
   var vmaBlock = document.getElementById('opto_vmaBlock');
   if (vmaBlock) vmaBlock.style.display = (m === 'vma') ? 'flex' : 'none';
+  // ★ VST : affiche le bloc config dédié uniquement si drill = vst
+  var vstBlock = document.getElementById('opto_vstBlock');
+  if (vstBlock) vstBlock.style.display = (m === 'vst') ? 'flex' : 'none';
   // ★ AUTOPLAY vidéo du sous-mode OPTOMOTOR courant — port exact du pattern _ar_setDrill.
   //   Capitalise sur _dcog_renderVids + _dcog_selectVid existants.
   if (typeof _dcog_drill !== 'undefined' && _dcog_drill === 'opto' && typeof _dcog_renderVids === 'function'){
@@ -35162,6 +35207,7 @@ function _opto_detect(){
     else if (_opto_mode === 'geo2d' || _opto_mode === 'geo3d') _opto_analyzeGeo(poses);
     else if (_opto_mode === 'ar')     _opto_analyzeAr(poses);
     else if (_opto_mode === 'vma')    _opto_analyzeVma(poses);
+    else if (_opto_mode === 'vst')    _opto_analyzeVst(poses);
     if (_opto_running) _opto_rafId = requestAnimationFrame(_opto_detect);
   }).catch(function(){
     if (_opto_running) _opto_rafId = requestAnimationFrame(_opto_detect);
@@ -35191,6 +35237,7 @@ function _opto_drawFrame(poses){
   else if (_opto_mode === 'geo2d' || _opto_mode === 'geo3d') _opto_drawGeo(W, H);
   else if (_opto_mode === 'ar')     _opto_drawAr(W, H);
   else if (_opto_mode === 'vma')    _opto_drawVma(W, H);
+  else if (_opto_mode === 'vst')    _opto_drawVst(W, H);
   // ── Logo SENSEI (identique autres drills) ──
   //   A11 (ticker en bas) : passer tickerTop comme H pour que le logo soit dessiné
   //   AU-DESSUS du ticker au lieu de dedans (sinon "Powered by SENSEI AI" chevauche les chiffres)
@@ -35238,7 +35285,8 @@ function _opto_drawHUD(W, H){
     geo2d: en ? 'TOUCH THE NAMED SHAPE'  : 'TOUCHE LA FORME ANNONCÉE',
     geo3d: en ? 'TOUCH THE NAMED SOLID'  : 'TOUCHE LE SOLIDE ANNONCÉ',
     play:   en ? 'FOLLOW THE BALL · HEAD STILL' : 'SUIS LE BALLON · TÊTE FIXE',
-    vma:    en ? 'HIT TARGET WHEN PENDULUM CROSSES · PERFECT ±80ms' : 'TOUCHE LA CIBLE QUAND LE PENDULE PASSE · PERFECT ±80ms'
+    vma:    en ? 'HIT TARGET WHEN PENDULUM CROSSES · PERFECT ±80ms' : 'TOUCHE LA CIBLE QUAND LE PENDULE PASSE · PERFECT ±80ms',
+    vst:    en ? 'TAP THE HIGHLIGHTED ITEM · KEEP DRIBBLING' : 'TOUCHE L\'ITEM SURLIGNÉ · DRIBBLE SANS T\'ARRÊTER'
   };
   var txt = consignes[_opto_mode] || '';
   if (_opto_mode === 'ar' && typeof _ar_consigne === 'function') txt = _ar_consigne(window._lang === 'en');
@@ -39994,6 +40042,331 @@ function _opto_drawVma(W, H){
     ctx.restore();
   });
 
+  ctx.restore();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   VST · VISION STICK TRAINING (inspiré Vision Sticks / Franco Lococo)
+   ──────────────────────────────────────────────────────────────────────────
+   Stick virtuel vertical affiché à l'écran · item actif surligné + beep · le
+   joueur dribble en continu et TOUCHE l'item surligné (via _opto_doHits).
+   Après chaque hit (ou timeout), l'item suivant est surligné automatiquement.
+   Capitalise sur TOUT l'existant : _opto_doHits, _sensei_recFlushStart,
+   _sensei_runEndScreen, HUD opto, consigne banner, countdown.
+   Positions collision-safe : évite HUD (Y 22-33%) et logo (Y>88%).
+   ═══════════════════════════════════════════════════════════════════════════ */
+if (typeof window._vst_content === 'undefined')  window._vst_content = 'numbers';   // numbers|colors|stroop|symbols|arrows
+if (typeof window._vst_position === 'undefined') window._vst_position = 'center';   // center|left|right|random
+if (typeof window._vst_size === 'undefined')     window._vst_size = 'normal';       // near|normal|far
+if (typeof window._vst_speed === 'undefined')    window._vst_speed = 'med';         // easy|med|hard
+var _opto_vst_startTs = 0;
+var _opto_vst_items = [];           // tableau d'items du stick courant
+var _opto_vst_activeIdx = 0;        // index de l'item actif (surligné)
+var _opto_vst_hits = 0;             // nb d'items touchés correctement
+var _opto_vst_miss = 0;             // nb d'items ratés (timeout)
+var _opto_vst_fx = [];              // feedback flottant
+var _opto_vst_nextAdvance = 0;      // timestamp du prochain avancement auto
+var _opto_vst_lastRandomSwitch = 0; // pour position=random
+var _opto_vst_randomPos = 'center';
+var _opto_vst_lastHitTs = 0;        // debounce
+var _opto_vst_reactTimes = [];      // ms pour calcul RT moyen
+
+window._vst_setContent = function(mode){
+  window._vst_content = mode;
+  document.querySelectorAll('.vst-mode-btn').forEach(function(b){
+    var active = b.getAttribute('data-mode') === mode;
+    b.style.background = active ? 'rgba(168,85,247,.15)' : 'var(--dark3)';
+    b.style.color = active ? '#a855f7' : '#7a8299';
+    b.style.borderColor = active ? 'rgba(168,85,247,.5)' : '#1e2535';
+  });
+  if (typeof _opto_vst_reset === 'function') _opto_vst_reset();
+};
+window._vst_setPosition = function(pos){
+  window._vst_position = pos;
+  document.querySelectorAll('.vst-pos-btn').forEach(function(b){
+    var active = b.getAttribute('data-pos') === pos;
+    b.style.background = active ? 'rgba(168,85,247,.15)' : 'var(--dark3)';
+    b.style.color = active ? '#a855f7' : '#7a8299';
+    b.style.borderColor = active ? 'rgba(168,85,247,.5)' : '#1e2535';
+  });
+};
+window._vst_setSize = function(sz){
+  window._vst_size = sz;
+  document.querySelectorAll('.vst-sz-btn').forEach(function(b){
+    var active = b.getAttribute('data-sz') === sz;
+    b.style.background = active ? 'rgba(168,85,247,.15)' : 'var(--dark3)';
+    b.style.color = active ? '#a855f7' : '#7a8299';
+    b.style.borderColor = active ? 'rgba(168,85,247,.5)' : '#1e2535';
+  });
+};
+window._vst_setSpeed = function(sp){
+  window._vst_speed = sp;
+  document.querySelectorAll('.vst-sp-btn').forEach(function(b){
+    var active = b.getAttribute('data-sp') === sp;
+    b.style.background = active ? 'rgba(168,85,247,.15)' : 'var(--dark3)';
+    b.style.color = active ? '#a855f7' : '#7a8299';
+    b.style.borderColor = active ? 'rgba(168,85,247,.5)' : '#1e2535';
+  });
+};
+
+function _vst_itemTimeMs(){
+  return window._vst_speed === 'easy' ? 2000 : window._vst_speed === 'med' ? 1300 : 800;
+}
+function _vst_sizeScale(){
+  return window._vst_size === 'near' ? 1.3 : window._vst_size === 'far' ? 0.7 : 1.0;
+}
+function _vst_currentPosition(){
+  if (window._vst_position !== 'random') return window._vst_position;
+  // RANDOM : cycle entre center/left/right toutes les ~2s
+  var now = Date.now();
+  if (now - _opto_vst_lastRandomSwitch > 2000){
+    var opts = ['center', 'left', 'right'];
+    var nxt;
+    do { nxt = opts[Math.floor(Math.random() * opts.length)]; } while (nxt === _opto_vst_randomPos && opts.length > 1);
+    _opto_vst_randomPos = nxt;
+    _opto_vst_lastRandomSwitch = now;
+  }
+  return _opto_vst_randomPos;
+}
+
+function _vst_genItems(){
+  // Génère 11 items selon le contenu (mimique Vision Sticks réel)
+  var mode = window._vst_content;
+  var items = [];
+  if (mode === 'numbers'){
+    var pool = [
+      {t:'4', bg:'#fbbf24', fg:'#000'},
+      {t:'3', bg:'#e63946', fg:'#fff'},
+      {t:'2', bg:'#64b4ff', fg:'#fff'},
+      {t:'6', bg:'#64b4ff', fg:'#fff'},
+      {t:'8', bg:'#f59e0b', fg:'#000'},
+      {t:'5', bg:'#fbbf24', fg:'#000'},
+      {t:'1', bg:'#e63946', fg:'#fff'},
+      {t:'7', bg:'#64b4ff', fg:'#fff'},
+      {t:'0', bg:'#e63946', fg:'#fff'},
+      {t:'9', bg:'#fbbf24', fg:'#000'},
+      {t:'3', bg:'#e63946', fg:'#fff'}
+    ];
+    items = pool.slice();
+  } else if (mode === 'colors'){
+    var colors = ['#e63946', '#64b4ff', '#fbbf24', '#4ade80'];
+    for (var ci=0; ci<11; ci++){
+      items.push({ t:'', bg: colors[Math.floor(Math.random()*colors.length)], fg:'#fff' });
+    }
+  } else if (mode === 'stroop'){
+    // Mot de couleur écrit dans une couleur DIFFÉRENTE
+    var words = [
+      { t:'ROUGE', real:'#e63946' },
+      { t:'BLEU',  real:'#64b4ff' },
+      { t:'VERT',  real:'#4ade80' },
+      { t:'JAUNE', real:'#fbbf24' }
+    ];
+    for (var si=0; si<11; si++){
+      var w = words[Math.floor(Math.random()*words.length)];
+      var other;
+      do { other = words[Math.floor(Math.random()*words.length)]; } while (other.real === w.real);
+      items.push({ t:w.t, bg:'#fff', fg:other.real });
+    }
+  } else if (mode === 'symbols'){
+    var syms = ['◆', '▲', '●', '★', '■', '♥', '♪', '✚', '◆', '▲', '★'];
+    for (var ii=0; ii<11; ii++) items.push({ t:syms[ii], bg:'#fff', fg:'#000' });
+  } else if (mode === 'arrows'){
+    var ars = ['↑','→','↓','←','↗','↖','→','↑','↓','←','↘'];
+    for (var ai=0; ai<11; ai++){
+      items.push({ t:ars[ai], bg:'#fff', fg: (ai%2===0) ? '#000' : '#2a7f2a' });
+    }
+  }
+  return items;
+}
+
+function _opto_vst_reset(){
+  _opto_vst_startTs = Date.now();
+  _opto_vst_items = _vst_genItems();
+  _opto_vst_activeIdx = 0;
+  _opto_vst_hits = 0; _opto_vst_miss = 0;
+  _opto_vst_fx = [];
+  _opto_vst_lastHitTs = 0;
+  _opto_vst_reactTimes = [];
+  _opto_vst_nextAdvance = Date.now() + _vst_itemTimeMs();
+  _opto_vst_lastRandomSwitch = 0;
+  _opto_vst_randomPos = 'center';
+}
+
+function _vst_cellLayout(W, H){
+  // Calcul des positions/dimensions des cellules du stick
+  // ZONE SAFE : évite HUD (Y 22-33%) et logo (Y > 88%)
+  var scale = _vst_sizeScale();
+  var pos = _vst_currentPosition();
+  var nCells = 11;
+  // Hauteur disponible : de H*0.36 (sous HUD) à H*0.86 (au-dessus logo) = H*0.50 safe
+  var maxStickH = H * 0.50;
+  var cellH = Math.min(H*0.06 * scale, maxStickH / nCells);
+  var cellW = cellH;   // carré
+  var padding = cellH * 0.08;
+  var stickH = nCells * (cellH + padding) - padding;
+  var stickW = cellW + padding*2 + 4;
+  // Centre vertical : milieu de la zone safe
+  var cy = H * 0.61;
+  var topY = cy - stickH/2;
+  // Clamp bottom
+  if (topY + stickH > H * 0.86) topY = H * 0.86 - stickH;
+  if (topY < H * 0.36) topY = H * 0.36;
+  // Position X (clamp dans zone safe W*0.06 - W*0.94)
+  var stickX;
+  if (pos === 'center') stickX = W * 0.5 - stickW / 2;
+  else if (pos === 'left') stickX = W * 0.10;
+  else stickX = W * 0.90 - stickW;    // right
+  // Génère les positions de chaque cellule
+  var cells = [];
+  for (var i=0; i<nCells; i++){
+    cells.push({
+      x: stickX + padding + 2,
+      y: topY + i * (cellH + padding),
+      w: cellW,
+      h: cellH,
+      cx: stickX + padding + 2 + cellW/2,
+      cy: topY + i * (cellH + padding) + cellH/2,
+      r: cellW / 2     // rayon pour _opto_doHits
+    });
+  }
+  return { cells:cells, stickX:stickX, stickY:topY, stickW:stickW, stickH:stickH, cellH:cellH };
+}
+
+function _opto_analyzeVst(poses){
+  if (!_opto_canvas || !_opto_video) return;
+  if (!_opto_vst_startTs) _opto_vst_reset();
+  var W = _opto_canvas.width, H = _opto_canvas.height, now = Date.now();
+  var layout = _vst_cellLayout(W, H);
+  var active = _opto_vst_items[_opto_vst_activeIdx];
+  if (!active || _opto_vst_activeIdx >= _opto_vst_items.length){
+    // Fin du stick : régénère et reset index
+    _opto_vst_items = _vst_genItems();
+    _opto_vst_activeIdx = 0;
+    _opto_vst_nextAdvance = now + _vst_itemTimeMs();
+    return;
+  }
+  var cell = layout.cells[_opto_vst_activeIdx];
+  // HIT detection sur la cellule active uniquement (pattern AR _opto_doHits)
+  var targetObj = { x:cell.cx, y:cell.cy, r:cell.r, hit:false, born:now };
+  _opto_doHits(poses, [targetObj], 2.0, function(t, side, rt){
+    // Debounce 350ms
+    if (now - _opto_vst_lastHitTs < 350) return;
+    _opto_vst_lastHitTs = now;
+    var rtMs = now - (_opto_vst_nextAdvance - _vst_itemTimeMs());
+    _opto_vst_hits++;
+    _opto_hits++;
+    var pts = rtMs < 500 ? 15 : rtMs < 900 ? 10 : 5;
+    _opto_score += pts;
+    _opto_vst_reactTimes.push(rtMs);
+    _opto_vst_fx.push({ x:cell.cx, y:cell.cy - H*0.05, txt:'+'+pts+'  ·  '+(rtMs/1000).toFixed(2)+'s', color:'#4ade80', born:now });
+    if (typeof _td_beep === 'function') _td_beep(rtMs < 500 ? 1760 : 1200, 0.05, 0.12);
+    if (navigator.vibrate) navigator.vibrate(20);
+    // Avance au prochain item immédiatement
+    _opto_vst_activeIdx++;
+    _opto_vst_nextAdvance = now + _vst_itemTimeMs();
+  });
+  // TIMEOUT : si pas de hit dans _vst_itemTimeMs, avance quand même (miss)
+  if (now >= _opto_vst_nextAdvance){
+    _opto_vst_miss++;
+    _opto_miss++;
+    _opto_vst_fx.push({ x:cell.cx, y:cell.cy - H*0.05, txt:'✗ -3', color:'#ff8a94', born:now });
+    _opto_score = Math.max(0, _opto_score - 3);
+    if (typeof _td_beep === 'function') _td_beep(220, 0.08, 0.1);
+    _opto_vst_activeIdx++;
+    _opto_vst_nextAdvance = now + _vst_itemTimeMs();
+  }
+}
+
+function _opto_drawVst(W, H){
+  var ctx = _opto_ctx, en = (window._lang === 'en'), now = Date.now();
+  if (!_opto_vst_startTs) _opto_vst_reset();
+  var layout = _vst_cellLayout(W, H);
+  ctx.save();
+  // Fond du stick (barre blanche style Vision Sticks)
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 20;
+  var radius = Math.max(8, layout.cellH*0.15);
+  ctx.beginPath();
+  ctx.moveTo(layout.stickX + radius, layout.stickY);
+  ctx.lineTo(layout.stickX + layout.stickW - radius, layout.stickY);
+  ctx.quadraticCurveTo(layout.stickX + layout.stickW, layout.stickY, layout.stickX + layout.stickW, layout.stickY + radius);
+  ctx.lineTo(layout.stickX + layout.stickW, layout.stickY + layout.stickH - radius);
+  ctx.quadraticCurveTo(layout.stickX + layout.stickW, layout.stickY + layout.stickH, layout.stickX + layout.stickW - radius, layout.stickY + layout.stickH);
+  ctx.lineTo(layout.stickX + radius, layout.stickY + layout.stickH);
+  ctx.quadraticCurveTo(layout.stickX, layout.stickY + layout.stickH, layout.stickX, layout.stickY + layout.stickH - radius);
+  ctx.lineTo(layout.stickX, layout.stickY + radius);
+  ctx.quadraticCurveTo(layout.stickX, layout.stickY, layout.stickX + radius, layout.stickY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // Dessin de chaque cellule
+  for (var i=0; i<_opto_vst_items.length && i<layout.cells.length; i++){
+    var item = _opto_vst_items[i];
+    var cell = layout.cells[i];
+    var isActive = (i === _opto_vst_activeIdx);
+    // Fond de la cellule
+    ctx.fillStyle = item.bg;
+    ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
+    // Bord
+    ctx.strokeStyle = isActive ? '#a855f7' : 'rgba(0,0,0,0.3)';
+    ctx.lineWidth = isActive ? 4 : 1.5;
+    ctx.strokeRect(cell.x, cell.y, cell.w, cell.h);
+    // Texte
+    if (item.t){
+      var fs = Math.round(cell.h * 0.6);
+      ctx.font = 'bold ' + fs + 'px "Arial Black","Helvetica",sans-serif';
+      ctx.fillStyle = item.fg;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      // Pour STROOP (mots longs), réduire la police si besoin
+      var txt = item.t;
+      if (ctx.measureText(txt).width > cell.w * 0.92){
+        fs = Math.round(fs * (cell.w * 0.92) / ctx.measureText(txt).width);
+        ctx.font = 'bold ' + fs + 'px "Arial Black","Helvetica",sans-serif';
+      }
+      ctx.fillText(txt, cell.cx, cell.cy + fs*0.03);
+    }
+    // Highlight item actif : halo violet + pulse + cadre blanc extérieur
+    if (isActive){
+      var pulse = 1 + 0.08 * Math.sin(now / 150);
+      var hr = cell.w * 0.6 * pulse;
+      ctx.save();
+      ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 20;
+      ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4;
+      ctx.strokeRect(cell.x - 4, cell.y - 4, cell.w + 8, cell.h + 8);
+      ctx.restore();
+      // Croix de visée centrale pour aider à cibler
+      ctx.strokeStyle = 'rgba(168,85,247,0.75)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cell.cx - cell.w*0.15, cell.cy); ctx.lineTo(cell.cx + cell.w*0.15, cell.cy);
+      ctx.moveTo(cell.cx, cell.cy - cell.h*0.15); ctx.lineTo(cell.cx, cell.cy + cell.h*0.15);
+      ctx.stroke();
+      // TTL countdown ring (style AR) autour de la cellule active
+      var left = Math.max(0, (_opto_vst_nextAdvance - now) / _vst_itemTimeMs());
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(cell.cx, cell.cy, cell.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
+      ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(cell.cx, cell.cy, cell.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
+    }
+  }
+  // Barre de progression latérale (combien d'items reste dans ce stick)
+  var progX = layout.stickX - 6;
+  if (window._vst_position === 'right') progX = layout.stickX + layout.stickW + 2;
+  var progH = layout.stickH * ((_opto_vst_activeIdx) / _opto_vst_items.length);
+  ctx.fillStyle = 'rgba(168,85,247,0.6)';
+  ctx.fillRect(progX, layout.stickY, 4, progH);
+  // FX feedback (flottant)
+  _opto_vst_fx = _opto_vst_fx.filter(function(f){ return now - f.born < 900; });
+  _opto_vst_fx.forEach(function(f){
+    var age = (now - f.born) / 900;
+    ctx.save(); ctx.globalAlpha = 1 - age;
+    ctx.font = '900 ' + Math.round(H*0.045) + 'px "Bebas Neue",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+    ctx.strokeText(f.txt, f.x, f.y - age*40);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.txt, f.x, f.y - age*40);
+    ctx.restore();
+  });
   ctx.restore();
 }
 
