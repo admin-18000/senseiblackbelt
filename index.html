@@ -3006,6 +3006,13 @@ window._dojoBackHome = function(){
             <button class="vst-sp-btn" data-sp="hard" onclick="_vst_setSpeed('hard')" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">🔥 HARD · 0.8s</button>
           </div>
         </div>
+        <div>
+          <div style="font-family:var(--font-cond);font-size:9px;color:#7a8299;letter-spacing:1.5px;font-weight:700;margin-bottom:4px">🎙️ VALIDATION VOIX (si dispo)</div>
+          <div style="display:flex;gap:4px">
+            <button class="vst-vc-btn" data-vc="off" onclick="_vst_setVoice(false)" style="flex:1;padding:6px;border-radius:5px;border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.15);color:#a855f7;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">OFF · PACING</button>
+            <button class="vst-vc-btn" data-vc="on"  onclick="_vst_setVoice(true)" style="flex:1;padding:6px;border-radius:5px;border:1px solid #1e2535;background:var(--dark3);color:#7a8299;font-family:var(--font-cond);font-size:10px;font-weight:800;cursor:pointer">ON · SCORING</button>
+          </div>
+        </div>
       </div>
       <div style="padding:8px 10px;background:rgba(100,180,255,.06);border-left:2px solid rgba(100,180,255,.4);border-radius:4px;font-family:var(--font-cond);font-size:10px;color:#9aa3b3;line-height:1.5">
         👁️🏀 <b style="color:#64b4ff">OPTOMOTOR RESPONSE · Visual Motion</b> · drills d'entraînement oculomoteur.
@@ -40059,17 +40066,19 @@ if (typeof window._vst_content === 'undefined')  window._vst_content = 'numbers'
 if (typeof window._vst_position === 'undefined') window._vst_position = 'center';   // center|left|right|random
 if (typeof window._vst_size === 'undefined')     window._vst_size = 'normal';       // near|normal|far
 if (typeof window._vst_speed === 'undefined')    window._vst_speed = 'med';         // easy|med|hard
+if (typeof window._vst_voice === 'undefined')    window._vst_voice = false;         // Web Speech scoring
 var _opto_vst_startTs = 0;
 var _opto_vst_items = [];           // tableau d'items du stick courant
 var _opto_vst_activeIdx = 0;        // index de l'item actif (surligné)
-var _opto_vst_hits = 0;             // nb d'items touchés correctement
-var _opto_vst_miss = 0;             // nb d'items ratés (timeout)
+var _opto_vst_shown = 0;            // nb total d'items affichés (metric PACING)
+var _opto_vst_vocCorrect = 0;       // nb d'items reconnus vocalement
+var _opto_vst_vocWrong = 0;         // nb de reconnaissances erronées
 var _opto_vst_fx = [];              // feedback flottant
 var _opto_vst_nextAdvance = 0;      // timestamp du prochain avancement auto
 var _opto_vst_lastRandomSwitch = 0; // pour position=random
 var _opto_vst_randomPos = 'center';
-var _opto_vst_lastHitTs = 0;        // debounce
-var _opto_vst_reactTimes = [];      // ms pour calcul RT moyen
+var _opto_vst_recognizer = null;    // Instance SpeechRecognition (voix ON)
+var _opto_vst_voiceActive = false;  // Flag : recognition active?
 
 window._vst_setContent = function(mode){
   window._vst_content = mode;
@@ -40103,6 +40112,23 @@ window._vst_setSpeed = function(sp){
   window._vst_speed = sp;
   document.querySelectorAll('.vst-sp-btn').forEach(function(b){
     var active = b.getAttribute('data-sp') === sp;
+    b.style.background = active ? 'rgba(168,85,247,.15)' : 'var(--dark3)';
+    b.style.color = active ? '#a855f7' : '#7a8299';
+    b.style.borderColor = active ? 'rgba(168,85,247,.5)' : '#1e2535';
+  });
+};
+window._vst_setVoice = function(on){
+  // Guard : vérifier support Web Speech API
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (on && !SR){
+    alert((window._lang === 'en')
+      ? 'Voice recognition not supported on this browser. Keeping PACING mode.'
+      : 'Reconnaissance vocale non supportée sur ce navigateur. Mode PACING conservé.');
+    on = false;
+  }
+  window._vst_voice = !!on;
+  document.querySelectorAll('.vst-vc-btn').forEach(function(b){
+    var active = (b.getAttribute('data-vc') === (on ? 'on' : 'off'));
     b.style.background = active ? 'rgba(168,85,247,.15)' : 'var(--dark3)';
     b.style.color = active ? '#a855f7' : '#7a8299';
     b.style.borderColor = active ? 'rgba(168,85,247,.5)' : '#1e2535';
@@ -40183,39 +40209,133 @@ function _opto_vst_reset(){
   _opto_vst_startTs = Date.now();
   _opto_vst_items = _vst_genItems();
   _opto_vst_activeIdx = 0;
-  _opto_vst_hits = 0; _opto_vst_miss = 0;
+  _opto_vst_shown = 0;
+  _opto_vst_vocCorrect = 0; _opto_vst_vocWrong = 0;
   _opto_vst_fx = [];
-  _opto_vst_lastHitTs = 0;
-  _opto_vst_reactTimes = [];
   _opto_vst_nextAdvance = Date.now() + _vst_itemTimeMs();
   _opto_vst_lastRandomSwitch = 0;
   _opto_vst_randomPos = 'center';
+  // Démarre reconnaissance vocale si activée
+  if (window._vst_voice) _vst_startVoiceRecognition();
+}
+
+/* ★ Word reconnu vocalement pour un item (compare attendu vs entendu) */
+function _vst_expectedWord(item){
+  if (!item) return null;
+  var mode = window._vst_content;
+  if (mode === 'numbers') return item.t;   // "0".."9"
+  if (mode === 'arrows'){
+    // Les flèches : attendre le mot "HAUT/BAS/GAUCHE/DROITE" selon la direction
+    var map = { '↑':'HAUT', '→':'DROITE', '↓':'BAS', '←':'GAUCHE', '↗':'HAUT', '↖':'HAUT', '↘':'BAS' };
+    return map[item.t] || null;
+  }
+  if (mode === 'symbols'){
+    var ms = { '◆':'LOSANGE', '▲':'TRIANGLE', '●':'CERCLE', '★':'ETOILE', '■':'CARRE', '♥':'COEUR', '♪':'NOTE', '✚':'CROIX' };
+    return ms[item.t] || null;
+  }
+  if (mode === 'stroop'){
+    // STROOP : on attend la COULEUR VUE (celle dans laquelle le mot est écrit),
+    // PAS le texte du mot (c'est le piège Stroop)
+    var colToWord = { '#e63946':'ROUGE', '#64b4ff':'BLEU', '#4ade80':'VERT', '#fbbf24':'JAUNE' };
+    return colToWord[item.fg] || null;
+  }
+  if (mode === 'colors'){
+    var bgToWord = { '#e63946':'ROUGE', '#64b4ff':'BLEU', '#4ade80':'VERT', '#fbbf24':'JAUNE' };
+    return bgToWord[item.bg] || null;
+  }
+  return null;
+}
+
+/* ★ Démarre Web Speech API (si supporté + voix ON) */
+function _vst_startVoiceRecognition(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ _opto_vst_voiceActive = false; return; }
+  try {
+    if (_opto_vst_recognizer){ try { _opto_vst_recognizer.stop(); } catch(e){} _opto_vst_recognizer = null; }
+    _opto_vst_recognizer = new SR();
+    _opto_vst_recognizer.lang = (window._lang === 'en') ? 'en-US' : 'fr-FR';
+    _opto_vst_recognizer.continuous = true;
+    _opto_vst_recognizer.interimResults = false;
+    _opto_vst_recognizer.onresult = function(ev){
+      if (!ev || !ev.results) return;
+      var idx = ev.resultIndex;
+      for (var i=idx; i<ev.results.length; i++){
+        if (!ev.results[i].isFinal) continue;
+        var said = (ev.results[i][0].transcript || '').toUpperCase().trim();
+        _vst_evaluateVoice(said);
+      }
+    };
+    _opto_vst_recognizer.onerror = function(){};
+    _opto_vst_recognizer.onend = function(){
+      // Relance si session active + voix ON (continuous peut s'arrêter sur mobile)
+      if (_opto_running && window._vst_voice && _opto_mode === 'vst'){
+        try { _opto_vst_recognizer.start(); } catch(e){}
+      }
+    };
+    _opto_vst_recognizer.start();
+    _opto_vst_voiceActive = true;
+  } catch(e){ _opto_vst_voiceActive = false; }
+}
+
+function _vst_stopVoiceRecognition(){
+  if (_opto_vst_recognizer){
+    try { _opto_vst_recognizer.stop(); } catch(e){}
+    _opto_vst_recognizer = null;
+  }
+  _opto_vst_voiceActive = false;
+}
+
+/* ★ Compare ce qui a été dit à ce qui était attendu pour l'item courant */
+function _vst_evaluateVoice(said){
+  var item = _opto_vst_items[_opto_vst_activeIdx];
+  if (!item) return;
+  var expected = _vst_expectedWord(item);
+  if (!expected) return;
+  var saidNorm = said.replace(/[^A-Z0-9]/g,'');
+  var expNorm = expected.replace(/[^A-Z0-9]/g,'');
+  if (saidNorm.indexOf(expNorm) >= 0){
+    _opto_vst_vocCorrect++;
+    _opto_hits++;
+    _opto_score += 10;
+    if (_opto_canvas){
+      var layout = _vst_cellLayout(_opto_canvas.width, _opto_canvas.height);
+      var cell = layout.cells[_opto_vst_activeIdx];
+      if (cell) _opto_vst_fx.push({ x:cell.cx, y:cell.cy - layout.cellH, txt:'✓ +10', color:'#4ade80', born:Date.now() });
+    }
+    if (typeof _td_beep === 'function') _td_beep(1320, 0.04, 0.08);
+  } else {
+    _opto_vst_vocWrong++;
+    _opto_miss++;
+    _opto_score = Math.max(0, _opto_score - 2);
+  }
 }
 
 function _vst_cellLayout(W, H){
-  // Calcul des positions/dimensions des cellules du stick
-  // ZONE SAFE : évite HUD (Y 22-33%) et logo (Y > 88%)
+  // ★ V2 · Cellules plus LARGES + plus GRANDES pour lisibilité trépied
+  //   - Stick réduit à 8 cellules (au lieu de 11) → chaque cellule ~25% plus haute
+  //   - Cellules RECTANGULAIRES (W = H × 1.35) → tiennent les mots STROOP
+  //   - Font 70% hauteur · weight 900 · stroke noir pour contraste
+  //   ZONE SAFE : Y 36% à 86% (sous HUD, au-dessus logo)
   var scale = _vst_sizeScale();
   var pos = _vst_currentPosition();
-  var nCells = 11;
-  // Hauteur disponible : de H*0.36 (sous HUD) à H*0.86 (au-dessus logo) = H*0.50 safe
+  var nCells = 8;
   var maxStickH = H * 0.50;
-  var cellH = Math.min(H*0.06 * scale, maxStickH / nCells);
-  var cellW = cellH;   // carré
-  var padding = cellH * 0.08;
+  var cellH = Math.min(H*0.072 * scale, maxStickH / nCells);  // +20% vs V1
+  var cellW = cellH * 1.35;   // RECTANGULAIRE (plus large que haut)
+  var padding = cellH * 0.10;
   var stickH = nCells * (cellH + padding) - padding;
   var stickW = cellW + padding*2 + 4;
   // Centre vertical : milieu de la zone safe
   var cy = H * 0.61;
   var topY = cy - stickH/2;
-  // Clamp bottom
+  // Clamp bottom + top
   if (topY + stickH > H * 0.86) topY = H * 0.86 - stickH;
   if (topY < H * 0.36) topY = H * 0.36;
-  // Position X (clamp dans zone safe W*0.06 - W*0.94)
+  // Position X (clamp dans zone safe)
   var stickX;
   if (pos === 'center') stickX = W * 0.5 - stickW / 2;
-  else if (pos === 'left') stickX = W * 0.10;
-  else stickX = W * 0.90 - stickW;    // right
+  else if (pos === 'left') stickX = W * 0.08;
+  else stickX = W * 0.92 - stickW;    // right
   // Génère les positions de chaque cellule
   var cells = [];
   for (var i=0; i<nCells; i++){
@@ -40225,54 +40345,32 @@ function _vst_cellLayout(W, H){
       w: cellW,
       h: cellH,
       cx: stickX + padding + 2 + cellW/2,
-      cy: topY + i * (cellH + padding) + cellH/2,
-      r: cellW / 2     // rayon pour _opto_doHits
+      cy: topY + i * (cellH + padding) + cellH/2
     });
   }
   return { cells:cells, stickX:stickX, stickY:topY, stickW:stickW, stickH:stickH, cellH:cellH };
 }
 
 function _opto_analyzeVst(poses){
-  if (!_opto_canvas || !_opto_video) return;
+  // ★ V2 · PACING PUR · pas de HIT (les mains dribblent, les yeux lisent)
+  //   Avancement 100% temporel · scoring optionnel via voix (Web Speech API)
+  //   Metric principal = nb d'items affichés sur la durée (pacing throughput)
+  if (!_opto_canvas) return;
   if (!_opto_vst_startTs) _opto_vst_reset();
-  var W = _opto_canvas.width, H = _opto_canvas.height, now = Date.now();
-  var layout = _vst_cellLayout(W, H);
-  var active = _opto_vst_items[_opto_vst_activeIdx];
-  if (!active || _opto_vst_activeIdx >= _opto_vst_items.length){
-    // Fin du stick : régénère et reset index
-    _opto_vst_items = _vst_genItems();
-    _opto_vst_activeIdx = 0;
-    _opto_vst_nextAdvance = now + _vst_itemTimeMs();
-    return;
-  }
-  var cell = layout.cells[_opto_vst_activeIdx];
-  // HIT detection sur la cellule active uniquement (pattern AR _opto_doHits)
-  var targetObj = { x:cell.cx, y:cell.cy, r:cell.r, hit:false, born:now };
-  _opto_doHits(poses, [targetObj], 2.0, function(t, side, rt){
-    // Debounce 350ms
-    if (now - _opto_vst_lastHitTs < 350) return;
-    _opto_vst_lastHitTs = now;
-    var rtMs = now - (_opto_vst_nextAdvance - _vst_itemTimeMs());
-    _opto_vst_hits++;
-    _opto_hits++;
-    var pts = rtMs < 500 ? 15 : rtMs < 900 ? 10 : 5;
-    _opto_score += pts;
-    _opto_vst_reactTimes.push(rtMs);
-    _opto_vst_fx.push({ x:cell.cx, y:cell.cy - H*0.05, txt:'+'+pts+'  ·  '+(rtMs/1000).toFixed(2)+'s', color:'#4ade80', born:now });
-    if (typeof _td_beep === 'function') _td_beep(rtMs < 500 ? 1760 : 1200, 0.05, 0.12);
-    if (navigator.vibrate) navigator.vibrate(20);
-    // Avance au prochain item immédiatement
-    _opto_vst_activeIdx++;
-    _opto_vst_nextAdvance = now + _vst_itemTimeMs();
-  });
-  // TIMEOUT : si pas de hit dans _vst_itemTimeMs, avance quand même (miss)
+  var now = Date.now();
+  // Avance quand le temps par item est écoulé
   if (now >= _opto_vst_nextAdvance){
-    _opto_vst_miss++;
-    _opto_miss++;
-    _opto_vst_fx.push({ x:cell.cx, y:cell.cy - H*0.05, txt:'✗ -3', color:'#ff8a94', born:now });
-    _opto_score = Math.max(0, _opto_score - 3);
-    if (typeof _td_beep === 'function') _td_beep(220, 0.08, 0.1);
+    _opto_vst_shown++;
+    // PACING pur : chaque item affiché compte pour le score (+1) pour que le compteur monte
+    if (!window._vst_voice) _opto_score++;
+    // Beep léger de métronome à chaque avancement
+    if (typeof _td_beep === 'function') _td_beep(880, 0.03, 0.05);
     _opto_vst_activeIdx++;
+    if (_opto_vst_activeIdx >= _opto_vst_items.length){
+      // Fin du stick courant : régénère et reset index
+      _opto_vst_items = _vst_genItems();
+      _opto_vst_activeIdx = 0;
+    }
     _opto_vst_nextAdvance = now + _vst_itemTimeMs();
   }
 }
@@ -40282,7 +40380,7 @@ function _opto_drawVst(W, H){
   if (!_opto_vst_startTs) _opto_vst_reset();
   var layout = _vst_cellLayout(W, H);
   ctx.save();
-  // Fond du stick (barre blanche style Vision Sticks)
+  // Fond du stick (barre blanche style Vision Sticks réel)
   ctx.fillStyle = '#ffffff';
   ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 20;
   var radius = Math.max(8, layout.cellH*0.15);
@@ -40304,56 +40402,79 @@ function _opto_drawVst(W, H){
     var item = _opto_vst_items[i];
     var cell = layout.cells[i];
     var isActive = (i === _opto_vst_activeIdx);
-    // Fond de la cellule
+    // Fond de la cellule (arrondi léger)
     ctx.fillStyle = item.bg;
-    ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
-    // Bord
-    ctx.strokeStyle = isActive ? '#a855f7' : 'rgba(0,0,0,0.3)';
-    ctx.lineWidth = isActive ? 4 : 1.5;
-    ctx.strokeRect(cell.x, cell.y, cell.w, cell.h);
-    // Texte
+    var cr = Math.max(4, cell.h*0.12);
+    ctx.beginPath();
+    ctx.moveTo(cell.x + cr, cell.y);
+    ctx.lineTo(cell.x + cell.w - cr, cell.y);
+    ctx.quadraticCurveTo(cell.x + cell.w, cell.y, cell.x + cell.w, cell.y + cr);
+    ctx.lineTo(cell.x + cell.w, cell.y + cell.h - cr);
+    ctx.quadraticCurveTo(cell.x + cell.w, cell.y + cell.h, cell.x + cell.w - cr, cell.y + cell.h);
+    ctx.lineTo(cell.x + cr, cell.y + cell.h);
+    ctx.quadraticCurveTo(cell.x, cell.y + cell.h, cell.x, cell.y + cell.h - cr);
+    ctx.lineTo(cell.x, cell.y + cr);
+    ctx.quadraticCurveTo(cell.x, cell.y, cell.x + cr, cell.y);
+    ctx.closePath();
+    ctx.fill();
+    // Bord noir fin pour séparation
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // ★ V2 · Texte · police plus grosse (0.72 au lieu de 0.6) + weight 900 + stroke contrast
     if (item.t){
-      var fs = Math.round(cell.h * 0.6);
-      ctx.font = 'bold ' + fs + 'px "Arial Black","Helvetica",sans-serif';
-      ctx.fillStyle = item.fg;
+      var fs = Math.round(cell.h * 0.72);
+      ctx.font = '900 ' + fs + 'px "Arial Black","Helvetica",sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      // Pour STROOP (mots longs), réduire la police si besoin
       var txt = item.t;
-      if (ctx.measureText(txt).width > cell.w * 0.92){
-        fs = Math.round(fs * (cell.w * 0.92) / ctx.measureText(txt).width);
-        ctx.font = 'bold ' + fs + 'px "Arial Black","Helvetica",sans-serif';
+      // Auto-shrink si le texte dépasse 88% largeur cellule
+      if (ctx.measureText(txt).width > cell.w * 0.88){
+        fs = Math.max(10, Math.round(fs * (cell.w * 0.88) / ctx.measureText(txt).width));
+        ctx.font = '900 ' + fs + 'px "Arial Black","Helvetica",sans-serif';
       }
-      ctx.fillText(txt, cell.cx, cell.cy + fs*0.03);
+      // Stroke contrast si texte sur fond blanc OU couleur moyenne
+      if (item.bg === '#ffffff' || item.bg === '#fff'){
+        ctx.lineWidth = Math.max(2, fs*0.08);
+        ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+        ctx.strokeText(txt, cell.cx, cell.cy + fs*0.04);
+      }
+      ctx.fillStyle = item.fg;
+      ctx.fillText(txt, cell.cx, cell.cy + fs*0.04);
     }
-    // Highlight item actif : halo violet + pulse + cadre blanc extérieur
+    // Highlight item actif : cadre violet pulsant + TTL ring
     if (isActive){
       var pulse = 1 + 0.08 * Math.sin(now / 150);
-      var hr = cell.w * 0.6 * pulse;
       ctx.save();
-      ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 20;
-      ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4;
-      ctx.strokeRect(cell.x - 4, cell.y - 4, cell.w + 8, cell.h + 8);
+      ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 24;
+      ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5;
+      ctx.strokeRect(cell.x - 5, cell.y - 5, cell.w + 10, cell.h + 10);
       ctx.restore();
-      // Croix de visée centrale pour aider à cibler
-      ctx.strokeStyle = 'rgba(168,85,247,0.75)'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cell.cx - cell.w*0.15, cell.cy); ctx.lineTo(cell.cx + cell.w*0.15, cell.cy);
-      ctx.moveTo(cell.cx, cell.cy - cell.h*0.15); ctx.lineTo(cell.cx, cell.cy + cell.h*0.15);
-      ctx.stroke();
-      // TTL countdown ring (style AR) autour de la cellule active
+      // TTL countdown ring autour de la cellule (style AR)
       var left = Math.max(0, (_opto_vst_nextAdvance - now) / _vst_itemTimeMs());
+      var ringR = Math.max(cell.w, cell.h) / 2 + 12;
       ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.arc(cell.cx, cell.cy, cell.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cell.cx, cell.cy, ringR, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
       ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(cell.cx, cell.cy, cell.r + 9, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cell.cx, cell.cy, ringR, -Math.PI/2, -Math.PI/2 + Math.PI*2*left); ctx.stroke();
     }
   }
-  // Barre de progression latérale (combien d'items reste dans ce stick)
+  // Barre de progression latérale
   var progX = layout.stickX - 6;
   if (window._vst_position === 'right') progX = layout.stickX + layout.stickW + 2;
   var progH = layout.stickH * ((_opto_vst_activeIdx) / _opto_vst_items.length);
   ctx.fillStyle = 'rgba(168,85,247,0.6)';
   ctx.fillRect(progX, layout.stickY, 4, progH);
+  // Badge voix (si activée)
+  if (window._vst_voice){
+    var bx = layout.stickX + layout.stickW/2;
+    var by = layout.stickY - 18;
+    var badgeTxt = _opto_vst_voiceActive ? (en ? '🎙️ VOICE ON' : '🎙️ VOIX ON') : (en ? '🎙️ WAITING' : '🎙️ ATTENTE');
+    ctx.font = '700 ' + Math.max(10, Math.round(H*0.016)) + 'px "Barlow Condensed",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.strokeText(badgeTxt, bx, by);
+    ctx.fillStyle = _opto_vst_voiceActive ? '#4ade80' : '#a855f7';
+    ctx.fillText(badgeTxt, bx, by);
+  }
   // FX feedback (flottant)
   _opto_vst_fx = _opto_vst_fx.filter(function(f){ return now - f.born < 900; });
   _opto_vst_fx.forEach(function(f){
