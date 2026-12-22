@@ -30286,13 +30286,15 @@ function _tdr_startRec(){
   }
   _tdr_recorder = null; _tdr_recChunks = []; _tdr_recSec = 0; _tdr_recActive = false; if (typeof _tdr_recPending !== 'undefined') _tdr_recPending = false;
   var cv=document.getElementById('sensei-cam-canvas')||document.getElementById('tdr_canvas');if(!cv)return;
-  var stream=null;
-  try{stream=cv.captureStream?cv.captureStream(30):cv.mozCaptureStream?cv.mozCaptureStream(30):null;}catch(e){}
+  // ★ STREAM PERSISTANT : réutilise le stream chaud (depuis l'ouverture caméra) → 1er REC = 2e REC
+  var stream = (typeof window._sensei_getRecStream === 'function') ? window._sensei_getRecStream(cv) : null;
+  if (!stream){
+    try{stream=cv.captureStream?cv.captureStream(30):cv.mozCaptureStream?cv.mozCaptureStream(30):null;}catch(e){}
+    if (typeof _td_combineStreamWithAudio === 'function' && stream) stream = _td_combineStreamWithAudio(stream);
+  }
   if(!stream || !stream.getTracks || stream.getTracks().length === 0){
     _tdr_recError(_t('Capture impossible — relance la caméra','Capture failed — restart camera'));return;
   }
-  // Combiner avec l'audio synthétisé (musique + bips + sons feedback)
-  if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _tdr_recStream = stream; // ref pour stop tracks à l'arrêt (critique mobile)
   var mime=_tsym_getBestMime();
   try{_tdr_recorder=mime?new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}):new MediaRecorder(stream,{videoBitsPerSecond:5000000,audioBitsPerSecond:128000});}
@@ -31174,10 +31176,10 @@ function _tdrc_startRec(){
   if (_tdrc_recStream){ try{_tdrc_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _tdrc_recStream=null; }
   _tdrc_recorder=null; _tdrc_recChunks=[]; _tdrc_recSec=0; _tdrc_recActive=false;
   var cv = _tdrc_canvas; if (!cv) return;
-  var stream;
-  try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
+  // ★ STREAM PERSISTANT : réutilise le stream chaud (depuis l'ouverture caméra) → 1er REC = 2e REC
+  var stream = (typeof window._sensei_getRecStream === 'function') ? window._sensei_getRecStream(cv) : null;
+  if (!stream){ try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){} if (typeof _td_combineStreamWithAudio === 'function' && stream) stream = _td_combineStreamWithAudio(stream); }
   if (!stream) return;
-  if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _tdrc_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
   try { _tdrc_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
@@ -31772,9 +31774,10 @@ function _dcrc_startRec(){
   if (_dcrc_recStream){ try{_dcrc_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _dcrc_recStream=null; }
   _dcrc_recorder=null; _dcrc_recChunks=[]; _dcrc_recSec=0; _dcrc_recActive=false;
   var cv = _dcrc_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
+  // ★ STREAM PERSISTANT : réutilise le stream chaud (depuis l'ouverture caméra) → 1er REC = 2e REC
+  var stream = (typeof window._sensei_getRecStream === 'function') ? window._sensei_getRecStream(cv) : null;
+  if (!stream){ try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){} if (typeof _td_combineStreamWithAudio === 'function' && stream) stream = _td_combineStreamWithAudio(stream); }
   if (!stream) return;
-  if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _dcrc_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
   try { _dcrc_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
@@ -32341,9 +32344,10 @@ function _drsw_startRec(){
   if (_drsw_recStream){ try{_drsw_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _drsw_recStream=null; }
   _drsw_recorder=null; _drsw_recChunks=[]; _drsw_recSec=0; _drsw_recActive=false;
   var cv = _drsw_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
+  // ★ STREAM PERSISTANT : réutilise le stream chaud (depuis l'ouverture caméra) → 1er REC = 2e REC
+  var stream = (typeof window._sensei_getRecStream === 'function') ? window._sensei_getRecStream(cv) : null;
+  if (!stream){ try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){} if (typeof _td_combineStreamWithAudio === 'function' && stream) stream = _td_combineStreamWithAudio(stream); }
   if (!stream) return;
-  if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _drsw_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
   try { _drsw_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
@@ -32994,9 +32998,10 @@ function _dqa_startRec(){
   if (_dqa_recStream){ try{_dqa_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _dqa_recStream=null; }
   _dqa_recorder=null; _dqa_recChunks=[]; _dqa_recSec=0; _dqa_recActive=false;
   var cv = _dqa_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
+  // ★ STREAM PERSISTANT : réutilise le stream chaud (depuis l'ouverture caméra) → 1er REC = 2e REC
+  var stream = (typeof window._sensei_getRecStream === 'function') ? window._sensei_getRecStream(cv) : null;
+  if (!stream){ try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){} if (typeof _td_combineStreamWithAudio === 'function' && stream) stream = _td_combineStreamWithAudio(stream); }
   if (!stream) return;
-  if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _dqa_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
   try { _dqa_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
@@ -33937,9 +33942,10 @@ function _dqt_startRec(){
   if (_dqt_recStream){ try{_dqt_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _dqt_recStream=null; }
   _dqt_recorder=null; _dqt_recChunks=[]; _dqt_recSec=0; _dqt_recActive=false;
   var cv = _dqt_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
+  // ★ STREAM PERSISTANT : réutilise le stream chaud (depuis l'ouverture caméra) → 1er REC = 2e REC
+  var stream = (typeof window._sensei_getRecStream === 'function') ? window._sensei_getRecStream(cv) : null;
+  if (!stream){ try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){} if (typeof _td_combineStreamWithAudio === 'function' && stream) stream = _td_combineStreamWithAudio(stream); }
   if (!stream) return;
-  if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _dqt_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
   try { _dqt_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
@@ -34776,9 +34782,10 @@ function _dlim_startRec(){
   if (_dlim_recStream){ try{_dlim_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _dlim_recStream=null; }
   _dlim_recorder=null; _dlim_recChunks=[]; _dlim_recSec=0; _dlim_recActive=false;
   var cv = _dlim_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
+  // ★ STREAM PERSISTANT : réutilise le stream chaud (depuis l'ouverture caméra) → 1er REC = 2e REC
+  var stream = (typeof window._sensei_getRecStream === 'function') ? window._sensei_getRecStream(cv) : null;
+  if (!stream){ try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){} if (typeof _td_combineStreamWithAudio === 'function' && stream) stream = _td_combineStreamWithAudio(stream); }
   if (!stream) return;
-  if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _dlim_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
   try { _dlim_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
@@ -36381,9 +36388,10 @@ function _opto_startRec(){
   if (_opto_recStream){ try{_opto_recStream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}catch(e){} _opto_recStream=null; }
   _opto_recorder=null; _opto_recChunks=[]; _opto_recSec=0; _opto_recActive=false;
   var cv = _opto_canvas; if (!cv) return;
-  var stream; try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){}
+  // ★ STREAM PERSISTANT : réutilise le stream chaud (depuis l'ouverture caméra) → 1er REC = 2e REC
+  var stream = (typeof window._sensei_getRecStream === 'function') ? window._sensei_getRecStream(cv) : null;
+  if (!stream){ try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch(e){} if (typeof _td_combineStreamWithAudio === 'function' && stream) stream = _td_combineStreamWithAudio(stream); }
   if (!stream) return;
-  if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _opto_recStream = stream;
   var mime = typeof _tsym_getBestMime === 'function' ? _tsym_getBestMime() : '';
   try { _opto_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
@@ -41157,92 +41165,122 @@ window._sensei_recFlushStart = function(canvas, recorder, timeslice, onStarted, 
 // l'invoquer). Guard : _sensei_recWarmedUp empêche le double appel.
 // ═══════════════════════════════════════════════════════════════════════════
 window._sensei_recWarmedUp = false;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// STREAM DE CAPTURE PERSISTANT — fix définitif "1er REC accéléré / cassé"
+// ──────────────────────────────────────────────────────────────────────────
+// CAUSE RACINE RÉELLE (confirmée par le user : "le 2e REC est toujours conforme") :
+// chaque drill appelait cv.captureStream(30) à CHAQUE clic REC → un stream NEUF
+// et FROID à chaque fois. Le 1er stream d'un canvas a sa pipeline non calibrée
+// (frames mal cadencées pendant 300-500 ms) → header WebM à un mauvais framerate
+// → playback accéléré. Le 2e REC marchait car la pipeline du canvas était déjà
+// chaude de la 1re fois.
+// Mon ancien pre-warm chauffait un stream JETÉ, pas celui réellement enregistré :
+// chauffer le stream A ne calibre pas le stream B.
+//
+// SOLUTION : UN SEUL stream de capture, créé à l'ouverture caméra, gardé vivant
+// et chaud (le canvas le nourrit en frames pendant que le joueur se place), et
+// réutilisé par TOUS les REC. Le 1er REC utilise donc un stream déjà cadencé
+// depuis plusieurs secondes → identique au 2e. On ne coupe jamais ses tracks
+// avant la fermeture caméra (senseiCamStop → _sensei_releaseRecStream).
+// ═══════════════════════════════════════════════════════════════════════════
+window._sensei_recStream = null;
+window._sensei_recStreamCanvas = null;
+window._sensei_warmRecorder = null;
+window._sensei_warmRafId = null;
+
+window._sensei_getRecStream = function(canvas){
+  if (!canvas || typeof canvas.captureStream !== 'function') return null;
+  // Annule un éventuel shadow-recorder de pre-warm encore actif (évite 2
+  // MediaRecorders sur le même stream si le user clique REC pendant le warm-up)
+  if (window._sensei_warmRecorder){
+    try { if (window._sensei_warmRecorder.state !== 'inactive') window._sensei_warmRecorder.stop(); } catch(e){}
+    window._sensei_warmRecorder = null;
+  }
+  if (window._sensei_warmRafId){ cancelAnimationFrame(window._sensei_warmRafId); window._sensei_warmRafId = null; }
+  // Réutilise le stream persistant s'il est vivant ET sur le même canvas
+  var live = window._sensei_recStream
+          && window._sensei_recStreamCanvas === canvas
+          && window._sensei_recStream.getVideoTracks
+          && window._sensei_recStream.getVideoTracks()[0]
+          && window._sensei_recStream.getVideoTracks()[0].readyState === 'live';
+  if (live) return window._sensei_recStream;
+  // Sinon : (re)crée le stream persistant + fusionne l'audio UNE fois
+  try { if (window._sensei_recStream) window._sensei_recStream.getTracks().forEach(function(t){ try{t.stop();}catch(e){} }); } catch(e){}
+  var s = null;
+  try { s = canvas.captureStream(30); } catch(e){ try { s = canvas.mozCaptureStream ? canvas.mozCaptureStream(30) : null; } catch(e2){} }
+  if (!s) return null;
+  if (typeof _td_combineStreamWithAudio === 'function'){
+    try { s = _td_combineStreamWithAudio(s); } catch(e){}
+  }
+  window._sensei_recStream = s;
+  window._sensei_recStreamCanvas = canvas;
+  return s;
+};
+
+window._sensei_releaseRecStream = function(){
+  if (window._sensei_warmRecorder){
+    try { if (window._sensei_warmRecorder.state !== 'inactive') window._sensei_warmRecorder.stop(); } catch(e){}
+    window._sensei_warmRecorder = null;
+  }
+  if (window._sensei_warmRafId){ cancelAnimationFrame(window._sensei_warmRafId); window._sensei_warmRafId = null; }
+  try { if (window._sensei_recStream) window._sensei_recStream.getTracks().forEach(function(t){ try{t.stop();}catch(e){} }); } catch(e){}
+  window._sensei_recStream = null;
+  window._sensei_recStreamCanvas = null;
+  window._sensei_recWarmedUp = false;
+};
+
 window._sensei_recPreWarm = function(canvas){
   if (window._sensei_recWarmedUp) return;
   if (typeof MediaRecorder === 'undefined') return;
   if (!canvas || typeof canvas.captureStream !== 'function') return;
   try {
-    // ═══════════════════════════════════════════════════════════════════════
-    // V5 · FIX DÉFINITIF "1er REC accéléré"
-    // ──────────────────────────────────────────────────────────────────────
-    // Cause racine réelle : captureStream(30) produit des frames quand le
-    // canvas est REDESSINÉ. Sur le 1er REC, pendant les premières 300-500 ms :
-    // - RAF pas encore JIT-compilé → frames à 15-20 fps au lieu de 30
-    // - Compositor GPU pas chaud → frames timestamps imprécis
-    // - MediaRecorder mux header assume 30 fps → playback accéléré de 1.5-2×
-    //
-    // Les V1-V4 (watchdog, pre-warm court, shadow cycle) ne corrigeaient pas
-    // ça car ils ne forçaient PAS le canvas à être redessiné activement à
-    // 60 fps pendant le pre-warm. Résultat : la pipeline captureStream n'était
-    // pas calibrée.
-    //
-    // Solution V5 : pendant le shadow REC 1200 ms :
-    //   1. RAF loop qui dessine ACTIVEMENT au canvas (pixel transparent)
-    //      → force captureStream à produire des frames continues
-    //   2. JIT compile la draw path
-    //   3. Chauffe le compositor
-    //   4. Calibre le clock interne frame rate
-    // Combiné au shadow REC complet (video+audio+mux), le vrai REC qui suit
-    // trouve une pipeline déjà cadencée à 30 fps réels.
-    // ═══════════════════════════════════════════════════════════════════════
-    // (1) Réveil audio (user gesture propagé)
+    // (1) Réveil audio (user gesture propagé) + création lazy _td_recDestination
     try {
       var _ac = (typeof _td_getAudioCtx === 'function') ? _td_getAudioCtx() : null;
       if (_ac && _ac.state === 'suspended' && typeof _ac.resume === 'function') _ac.resume();
     } catch(e){}
-    // (2) FORCE création lazy de _td_recDestination
-    try {
-      if (typeof _td_getRecDestination === 'function') _td_getRecDestination();
-    } catch(e){}
-    // (3) Capture canvas + fusion audio (CHAÎNE COMPLÈTE identique au vrai REC)
-    var stream = canvas.captureStream(30);
+    try { if (typeof _td_getRecDestination === 'function') _td_getRecDestination(); } catch(e){}
+    // (2) Crée le STREAM PERSISTANT (celui que les vrais REC utiliseront)
+    var stream = window._sensei_getRecStream(canvas);
     if (!stream) return;
-    if (typeof _td_combineStreamWithAudio === 'function'){
-      try { stream = _td_combineStreamWithAudio(stream); } catch(e){}
-    }
+    // (3) Shadow-recorder qui exerce la pipeline du stream PERSISTANT (video+audio+mux)
+    //     puis s'arrête — mais on NE coupe PAS les tracks : le stream reste chaud.
     var mime = (typeof _sensei_pickRecMime === 'function') ? _sensei_pickRecMime() : '';
     var r;
     try { r = mime ? new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:5000000, audioBitsPerSecond:128000 })
                     : new MediaRecorder(stream, { videoBitsPerSecond:5000000, audioBitsPerSecond:128000 }); }
     catch(e){ try { r = new MediaRecorder(stream); } catch(e2){ return; } }
-    var _dataChunks = [];
-    r.ondataavailable = function(ev){ if (ev.data && ev.data.size > 0) _dataChunks.push(ev.data); };
+    window._sensei_warmRecorder = r;
+    r.ondataavailable = function(ev){ /* jeté */ };
     r.onerror = function(){};
-    // (4) ★ CRITIQUE V5 : RAF loop qui redessine le canvas en continu pendant
-    //     le shadow REC → captureStream reçoit des frames calibrées à 60 fps
-    //     réels → le mux encoder apprend le vrai framerate.
-    var warmRafId = null;
+    // (4) RAF loop : redessine le canvas en continu → le stream persistant reçoit
+    //     des frames calibrées → pipeline chaude pour le 1er vrai REC.
     var warmStart = Date.now();
     var warmLoop = function(){
       if (Date.now() - warmStart > 1200){
-        if (warmRafId) cancelAnimationFrame(warmRafId);
+        if (window._sensei_warmRafId){ cancelAnimationFrame(window._sensei_warmRafId); window._sensei_warmRafId = null; }
         return;
       }
       try {
         var _cx = canvas.getContext('2d');
         if (_cx){
-          _cx.save();
-          _cx.globalAlpha = 0.002;        // Quasi-invisible mais > 0 pour forcer invalidation
-          _cx.fillStyle = '#000';
-          // Random pos pour éviter que le browser skip (optim "no change")
+          _cx.save(); _cx.globalAlpha = 0.002; _cx.fillStyle = '#000';
           _cx.fillRect(Math.floor(Math.random()*4), Math.floor(Math.random()*4), 1, 1);
           _cx.restore();
         }
       } catch(e){}
-      warmRafId = requestAnimationFrame(warmLoop);
+      window._sensei_warmRafId = requestAnimationFrame(warmLoop);
     };
     warmLoop();
-    // (5) Démarre shadow REC : 1200 ms · timeslice 300 ms · 3-4 dataavailable events
-    try { r.start(300); } catch(e){ if (warmRafId) cancelAnimationFrame(warmRafId); return; }
+    // (5) Shadow REC 1200 ms, puis stop — SANS couper les tracks (stream reste chaud)
+    try { r.start(300); } catch(e){ if (window._sensei_warmRafId){ cancelAnimationFrame(window._sensei_warmRafId); window._sensei_warmRafId=null; } window._sensei_warmRecorder=null; return; }
     setTimeout(function(){
-      if (warmRafId) cancelAnimationFrame(warmRafId);
+      if (window._sensei_warmRafId){ cancelAnimationFrame(window._sensei_warmRafId); window._sensei_warmRafId = null; }
       try { if (r.state !== 'inactive') r.stop(); } catch(e){}
-      _dataChunks = null;
-      try {
-        var vtracks = stream.getVideoTracks();
-        for (var ti=0; ti<vtracks.length; ti++) vtracks[ti].stop();
-      } catch(e){}
+      if (window._sensei_warmRecorder === r) window._sensei_warmRecorder = null;
       window._sensei_recWarmedUp = true;
+      // NE PAS couper les tracks : le stream persistant reste chaud pour le 1er REC.
     }, 1200);
   } catch(e){}
 };
@@ -41283,20 +41321,18 @@ function _tsym_startRec() {
   }
   if (_tsym_recStream) { try { _tsym_recStream.getTracks().forEach(function(t){ try{t.stop();}catch(e){} }); } catch(e){} _tsym_recStream = null; }
   _tsym_recorder = null; _tsym_recChunks = []; _tsym_recSec = 0; _tsym_recActive = false;
-  // Capturer le canvas (vidéo + squelette fusionnés)
-  var stream = null;
-  try {
-    stream = cv.captureStream ? cv.captureStream(30) :
-             cv.mozCaptureStream ? cv.mozCaptureStream(30) : null;
-  } catch(e) { stream = null; }
+  // ★ STREAM PERSISTANT : réutilise le stream chaud (depuis l'ouverture caméra) → 1er REC = 2e REC
+  var stream = (typeof window._sensei_getRecStream === 'function') ? window._sensei_getRecStream(cv) : null;
+  if (!stream){
+    try { stream = cv.captureStream ? cv.captureStream(30) : cv.mozCaptureStream ? cv.mozCaptureStream(30) : null; } catch(e) { stream = null; }
+    if (typeof _td_combineStreamWithAudio === 'function' && stream) stream = _td_combineStreamWithAudio(stream);
+  }
   if (!stream || !stream.getTracks || stream.getTracks().length === 0) {
     _tsym_recError(_t(
       'Capture impossible — relance la caméra',
       'Capture failed — restart camera'
     )); return;
   }
-  // Combiner avec l'audio synthétisé (musique + bips + sons feedback)
-  if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _tsym_recStream = stream; // ref pour stop tracks à l'arrêt (critique mobile)
   var mimeType = _tsym_getBestMime();
   try {
@@ -49136,13 +49172,15 @@ function _dcog_startRec() {
   }
   _dcog_recorder = null; _dcog_recChunks = []; _dcog_recSec = 0; _dcog_recActive = false; _dcog_recPending = false;
   var cv = document.getElementById('sensei-cam-canvas') || document.getElementById('dcog_canvas'); if (!cv) return;
-  var stream = null;
-  try { stream = cv.captureStream ? cv.captureStream(30) : cv.mozCaptureStream ? cv.mozCaptureStream(30) : null; } catch(e) {}
+  // ★ STREAM PERSISTANT : réutilise le stream chaud (depuis l'ouverture caméra) → 1er REC = 2e REC
+  var stream = (typeof window._sensei_getRecStream === 'function') ? window._sensei_getRecStream(cv) : null;
+  if (!stream){
+    try { stream = cv.captureStream ? cv.captureStream(30) : cv.mozCaptureStream ? cv.mozCaptureStream(30) : null; } catch(e) {}
+    if (typeof _td_combineStreamWithAudio === 'function' && stream) stream = _td_combineStreamWithAudio(stream);
+  }
   if (!stream || !stream.getTracks || stream.getTracks().length === 0) {
     _dcog_recError(_t('Capture impossible — relance la caméra','Capture failed — restart camera')); return;
   }
-  // Combiner avec l'audio synthétisé (musique + bips + sons feedback)
-  if (typeof _td_combineStreamWithAudio === 'function') stream = _td_combineStreamWithAudio(stream);
   _dcog_recStream = stream; // ref pour pouvoir stopper les tracks à l'arrêt
   var mime = _tsym_getBestMime();
   try { _dcog_recorder = mime ? new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}) : new MediaRecorder(stream,{videoBitsPerSecond:5000000,audioBitsPerSecond:128000}); }
@@ -49851,6 +49889,8 @@ function senseiCamStop(){
   document.body.style.overflow='';
 
   try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+  // ★ Libère le stream de capture persistant (reset pour la prochaine session caméra)
+  if (typeof window._sensei_releaseRecStream === 'function') window._sensei_releaseRecStream();
   if(_scam.stream){_scam.stream.getTracks().forEach(function(t){t.stop();});_scam.stream=null;}
   if(_scam.video){_scam.video.srcObject=null;_scam.video.pause();}
   var m=_scam.module; _scam.module=null;
