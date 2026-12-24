@@ -55849,7 +55849,7 @@ window._QI_DATA['pnr_05'] = {
         <div style="position:absolute;top:10px;right:10px;background:#4cc9f0;color:#0a0d18;font-size:9px;font-weight:900;padding:3px 7px;border-radius:6px;letter-spacing:.5px;font-family:'Inter',sans-serif">COG</div>
         <div style="font-size:44px;line-height:1;margin-bottom:12px">🎯</div>
         <div data-i18n="dgo_card_vmaarc_lbl" style="font-family:'Bebas Neue','Barlow Condensed',sans-serif;font-size:22px;font-weight:700;letter-spacing:2px;color:#f5c518;line-height:1;margin-bottom:6px">VMA ARC</div>
-        <div data-i18n="dgo_card_vmaarc_sub" style="font-size:11px;color:#cfd3e0;letter-spacing:.5px;font-weight:600;margin-bottom:10px">🎯 Pair=tape · Impair=laisse</div>
+        <div data-i18n="dgo_card_vmaarc_sub" style="font-size:11px;color:#cfd3e0;letter-spacing:.5px;font-weight:600;margin-bottom:10px">🎯 Touche au passage du ballon</div>
         <div data-i18n="dg_card_tag" style="font-family:'Bebas Neue','Impact',sans-serif;font-size:11px;color:#f5c518;letter-spacing:1.5px;padding-top:8px;border-top:1px solid rgba(245,197,24,.25)">🧠 Cognitivo-moteur</div>
       </button>
       <button onclick="_arcade_launch('dgo_vma_lin')" ontouchstart="" class="arcade-card"
@@ -70229,8 +70229,8 @@ body.si-banner-on { padding-top: 52px; }
 
   var drill=null,state='idle',t0=0,score=0,combo=0,best=0,hits=0,tries=0,raf=null,bestKey='';
   var reachAnim=null,flash=null,fx=[];
-  // VMA
-  var vmaRound=null,curK=-1;
+  // VMA — poursuite : toucher la cible quand le ballon la traverse
+  var curK=-1,passScored=false;
   // VST
   var vstCells=[],vstTarget=0,vstTimer=0;
 
@@ -70239,7 +70239,6 @@ body.si-banner-on { padding-top: 52px; }
   // ── Pendule (fidèle aux vidéos) ──
   function pend(tt){var phase=(tt%VMA_T)/VMA_T,osc=Math.sin(phase*2*Math.PI);var x=0.5+osc*0.32,y;if(drill==='vma_arc')y=0.46+Math.abs(osc)*0.12-0.06;else y=0.46;return{x:x*W,y:y*H,osc:osc};}
   function vmaTarget(){return drill==='vma_arc'?{x:0.5*W,y:0.40*H}:{x:0.5*W,y:0.46*H};}
-  function newVma(){var num=(Math.random()*100)|0;vmaRound={num:num,go:(num%2===0),caught:false,resolved:false,born:performance.now()};}
   function newVst(){var nums=shuf([1,2,3,4,5,6,7,8]);vstCells=VST_POS.map(function(p,i){return{n:nums[i],x:p[0]*W,y:p[1]*H,col:CELLS[i][0],fg:CELLS[i][1]};});vstTarget=1+((Math.random()*8)|0);vstTimer=performance.now();}
 
   function resolveVma(ok,pts,px,py,lbl,col){tries++;if(ok){score+=pts;combo++;hits++;best=Math.max(best,combo);flash={c:'#2dc653',t:performance.now()};fx.push({x:px,y:py,s:lbl||('+'+pts),c:col||'#4ade80',t:performance.now()});beep(combo>=4?1320:880);}else{score=Math.max(0,score-5);combo=0;flash={c:'#e63946',t:performance.now()};fx.push({x:px,y:py,s:lbl||'\u2717',c:col||'#ff6b6b',t:performance.now()});beep(200);}}
@@ -70256,19 +70255,21 @@ body.si-banner-on { padding-top: 52px; }
         return;}}
       return;
     }
-    // VMA : tap sur le bob près du centre
-    var b=pend(tt);reachAnim={side:px<W/2?'L':'R',tx:b.x,ty:b.y,t0:now};
-    if(!vmaRound||vmaRound.resolved)return;
-    var near=(px-b.x)*(px-b.x)+(py-b.y)*(py-b.y)<=78*78, center=Math.abs(b.osc)<0.34;
-    if(near&&center){
-      if(vmaRound.go){var a=Math.abs(b.osc),pts,lbl,col;if(a<0.08){pts=20;lbl='PERFECT';col='#4ade80';}else if(a<0.18){pts=14;lbl='GOOD';col='#f5c518';}else{pts=8;lbl='OK';col='#86efac';}vmaRound.caught=true;vmaRound.resolved=true;resolveVma(true,pts,b.x,b.y-10,'\u2713 '+lbl,col);}
-      else{vmaRound.resolved=true;resolveVma(false,0,b.x,b.y-10,'\u2717 '+L('IMPAIR','ODD'),'#ff6b6b');}
-    }
+    // VMA : toucher LA CIBLE quand le ballon la traverse (timing)
+    var b=pend(tt),tg=vmaTarget();reachAnim={side:px<W/2?'L':'R',tx:tg.x,ty:tg.y,t0:now};
+    var onTarget=(px-tg.x)*(px-tg.x)+(py-tg.y)*(py-tg.y)<=88*88;
+    if(!onTarget||passScored)return;
+    passScored=true;var a=Math.abs(b.osc),pts,lbl,col;
+    if(a<0.08){pts=20;lbl='PERFECT';col='#4ade80';}
+    else if(a<0.18){pts=14;lbl='GOOD';col='#f5c518';}
+    else if(a<0.32){pts=8;lbl='OK';col='#86efac';}
+    else{resolveVma(false,0,tg.x,tg.y-54,L('\u2717 TROP T\u00d4T','\u2717 TOO EARLY'),'#ff6b6b');return;}
+    resolveVma(true,pts,tg.x,tg.y-54,'\u2713 '+lbl,col);
   }
 
   function hud(tt){
     // consigne (dual-task)
-    var p=drill==='vst'?(L('TROUVE','FIND')+'  '+vstTarget):L('PAIR = TAPE \u00b7 IMPAIR = LAISSE','EVEN = TAP \u00b7 ODD = HOLD');
+    var p=drill==='vst'?(L('TROUVE','FIND')+'  '+vstTarget):L('TOUCHE LA CIBLE QUAND LE BALLON PASSE','TAP THE TARGET AS THE BALL CROSSES');
     ctx.font='bold 30px DejaVu Sans,Arial';var bw=Math.max(320,ctx.measureText(p).width+80),bx=W/2-bw/2;
     rr(bx,30,bw,56,16);ctx.fillStyle='rgba(0,0,0,.42)';ctx.fill();rr(bx,30,bw,56,16);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
     T(p,W/2,59,30,'#fff','center','rgba(0,0,0,.85)');
@@ -70290,14 +70291,12 @@ body.si-banner-on { padding-top: 52px; }
     // rail / ficelle
     if(drill==='vma_lin'){ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(W*0.16,tg.y);ctx.lineTo(W*0.84,tg.y);ctx.stroke();ctx.setLineDash([]);}
     else{var pvx=W*0.5,pvy=H*0.18;ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(pvx,pvy);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(pvx,pvy,6,0,2*Math.PI);ctx.fill();}
-    // cible centrale
-    var glow=Math.max(0,1-Math.abs(b.osc)/0.5),gc=vmaRound&&vmaRound.go?'34,197,94':'230,57,70';
-    ctx.fillStyle='rgba('+gc+','+(0.18*glow)+')';ctx.beginPath();ctx.arc(tg.x,tg.y,52+10*glow,0,2*Math.PI);ctx.fill();
+    // cible centrale fixe : halo vert pulsant quand le ballon s'en approche
+    var glow=Math.max(0,1-Math.abs(b.osc)/0.5);
+    ctx.fillStyle='rgba(34,197,94,'+(0.20*glow)+')';ctx.beginPath();ctx.arc(tg.x,tg.y,52+12*glow,0,2*Math.PI);ctx.fill();
     ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(tg.x,tg.y,40,0,2*Math.PI);ctx.fill();
-    ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(tg.x,tg.y,40,0,2*Math.PI);ctx.stroke();
-    // numéro dual-task + verdict GO/NOGO
-    if(vmaRound){T(''+vmaRound.num,tg.x,tg.y,30,'#fff','center','rgba(0,0,0,.85)');
-      T(vmaRound.go?(L('\u2713 TAPE','\u2713 TAP')):(L('\u2717 LAISSE','\u2717 HOLD')),tg.x,tg.y+58,22,vmaRound.go?'#4ade80':'#ff6b6b','center','rgba(0,0,0,.85)');}
+    ctx.strokeStyle=glow>0.6?'#4ade80':'#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(tg.x,tg.y,40,0,2*Math.PI);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tg.x-14,tg.y);ctx.lineTo(tg.x+14,tg.y);ctx.moveTo(tg.x,tg.y-14);ctx.lineTo(tg.x,tg.y+14);ctx.stroke();
     // bob
     var g=ctx.createRadialGradient(b.x-7,b.y-7,2,b.x,b.y,26);g.addColorStop(0,'#bfe0ff');g.addColorStop(1,'#2e80db');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,24,0,2*Math.PI);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,24,0,2*Math.PI);ctx.stroke();
@@ -70313,12 +70312,12 @@ body.si-banner-on { padding-top: 52px; }
     if(state==='idle')return;
     var tt=(now-t0)/1000;bg();
     if(state==='title'){ctx.fillStyle='rgba(7,11,20,.55)';ctx.fillRect(0,0,W,H);T(L(META[drill].fr,META[drill].en),W/2,H*0.34,56,'#f5c518','center','rgba(0,0,0,.8)');
-      var sub=drill==='vst'?L('Trouve le nombre annonc\u00e9 \u00b7 60 s','Find the called number \u00b7 60s'):L('Pair = tape le pendule \u00b7 Impair = laisse \u00b7 60 s','Even = tap the bob \u00b7 Odd = hold \u00b7 60s');
+      var sub=drill==='vst'?L('Trouve le nombre annonc\u00e9 \u00b7 60 s','Find the called number \u00b7 60s'):L('Touche la cible au passage du ballon \u00b7 60 s','Tap the target as the ball crosses \u00b7 60s');
       T(sub,W/2,H*0.47,24,'#cdd3de');T(L('\u25b6 TAP POUR JOUER','\u25b6 TAP TO PLAY'),W/2,H*0.61,32,'#f5822e','center','rgba(0,0,0,.8)');logoWM();raf=requestAnimationFrame(frame);return;}
     if(state==='over'){ctx.fillStyle='rgba(7,11,20,.82)';ctx.fillRect(0,0,W,H);T(L('TEMPS \u00c9COUL\u00c9','TIME UP'),W/2,H*0.30,42,'#f5c518','center','rgba(0,0,0,.8)');T('SCORE  '+score,W/2,H*0.45,56,'#fff','center','rgba(0,0,0,.8)');T(L('MEILLEUR COMBO \u00d7','BEST COMBO \u00d7')+best+'   \u00b7   '+L('PR\u00c9CISION ','ACCURACY ')+(tries?Math.round(100*hits/tries):0)+'%',W/2,H*0.55,25,'#cdd3de');T(L('\u25b6 REJOUER','\u25b6 PLAY AGAIN'),W/2,H*0.68,30,'#f5822e','center','rgba(0,0,0,.8)');logoWM();raf=requestAnimationFrame(frame);return;}
     ctx.fillStyle='rgba(0,0,0,.14)';ctx.fillRect(0,0,W,H);
-    // VMA : évaluation aux passages centraux
-    if(drill!=='vst'){var k=Math.floor(tt/(VMA_T/2));if(k!==curK){if(vmaRound&&!vmaRound.resolved){if(vmaRound.go){resolveVma(false,0,W*0.5,vmaTarget().y-10,'\u2717 '+L('RAT\u00c9','MISS'),'#ff6b6b');}else{resolveVma(true,8,W*0.5,vmaTarget().y-10,'\u2713 '+L('BIEN RETENU','GOOD HOLD'),'#86efac');}}curK=k;newVma();}}
+    // VMA : à chaque passage central, si la cible n'a pas été touchée → RATÉ
+    if(drill!=='vst'){var k=Math.floor(tt/(VMA_T/2));if(k!==curK){if(curK>=0&&!passScored){resolveVma(false,0,vmaTarget().x,vmaTarget().y-54,L('\u2717 RAT\u00c9','\u2717 MISS'),'#ff6b6b');}curK=k;passScored=false;}}
     var reach=null;if(reachAnim){var pr=(now-reachAnim.t0)/420;if(pr>=1)reachAnim=null;else reach={side:reachAnim.side,tx:reachAnim.tx,ty:reachAnim.ty,ramt:Math.sin(Math.min(1,pr)*Math.PI)};}
     var P=pose(tt,reach);drawPlayer(P);drawSkel(P);drawDribBall(P._dribx,400+34+P._drib*170,26);
     if(drill==='vst')drawVst();else drawVma(tt);
@@ -70327,7 +70326,7 @@ body.si-banner-on { padding-top: 52px; }
     hud(tt);raf=requestAnimationFrame(frame);
   }
 
-  function startPlay(){state='play';t0=performance.now();score=0;combo=0;best=0;hits=0;tries=0;reachAnim=null;flash=null;fx=[];curK=-1;vmaRound=null;if(drill==='vst')newVst();else newVma();}
+  function startPlay(){state='play';t0=performance.now();score=0;combo=0;best=0;hits=0;tries=0;reachAnim=null;flash=null;fx=[];curK=-1;passScored=false;if(drill==='vst')newVst();}
   function over(){state='over';try{var b=parseInt(localStorage.getItem(bestKey)||'0',10)||0;if(score>b)localStorage.setItem(bestKey,''+score);}catch(e){}}
 
   window._dgo_open=function(d){
@@ -70351,7 +70350,7 @@ body.si-banner-on { padding-top: 52px; }
     dg_card_balls_lbl:'BALLES SPORT',     dg_card_balls_sub:'⚽ Tape le ballon nommé',
     dg_card_positions_lbl:'POSTES BASKET',dg_card_positions_sub:'🏀 Tape le n° du poste',
     dg_card_ruleswitch_lbl:'RULE SWITCH', dg_card_ruleswitch_sub:'🔁 PAIR/IMPAIR · OUI/NON',
-    dgo_card_vmaarc_lbl:'VMA ARC',        dgo_card_vmaarc_sub:'🎯 Pair=tape · Impair=laisse',
+    dgo_card_vmaarc_lbl:'VMA ARC',        dgo_card_vmaarc_sub:'🎯 Touche au passage du ballon',
     dgo_card_vmalin_lbl:'VMA LINÉAIRE',   dgo_card_vmalin_sub:'↔️ Pendule linéaire dual-task',
     dgo_card_vst_lbl:'VST NOMBRES',       dgo_card_vst_sub:'🔢 Trouve le bon nombre',
     dg_card_tag:'🧠 Cognitivo-moteur'
@@ -70363,7 +70362,7 @@ body.si-banner-on { padding-top: 52px; }
     dg_card_balls_lbl:'SPORT BALLS',          dg_card_balls_sub:'⚽ Tap the named ball',
     dg_card_positions_lbl:'BASKETBALL POSITIONS', dg_card_positions_sub:'🏀 Tap the position #',
     dg_card_ruleswitch_lbl:'RULE SWITCH',     dg_card_ruleswitch_sub:'🔁 EVEN/ODD · YES/NO',
-    dgo_card_vmaarc_lbl:'VMA ARC',            dgo_card_vmaarc_sub:'🎯 Even=tap · Odd=hold',
+    dgo_card_vmaarc_lbl:'VMA ARC',            dgo_card_vmaarc_sub:'🎯 Tap as the ball crosses',
     dgo_card_vmalin_lbl:'VMA LINEAR',         dgo_card_vmalin_sub:'↔️ Linear bob dual-task',
     dgo_card_vst_lbl:'VST NUMBERS',           dgo_card_vst_sub:'🔢 Find the right number',
     dg_card_tag:'🧠 Cognitive-motor'
