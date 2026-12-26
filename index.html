@@ -70669,11 +70669,11 @@ body.si-banner-on { padding-top: 52px; }
         var gz=R.green*g.h,yz=R.yellow*g.h,midY=g.y+g.h/2;ctx.fillStyle='rgba(245,197,24,.35)';ctx.fillRect(g.x,midY-yz,g.w,2*yz);ctx.fillStyle='rgba(45,198,83,.8)';ctx.fillRect(g.x,midY-gz,g.w,2*gz);
         rr(g.x,g.y,g.w,g.h,10);ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.stroke();
         var m=(Math.sin(gaugeT*R.speed)*0.5+0.5),my=g.y+m*g.h;ctx.fillStyle='#fff';rr(g.x-6,my-4,g.w+12,8,3);ctx.fill();T('TAP',g.x+g.w/2,g.y-22,20,'#fff','center','rgba(0,0,0,.8)');
-        drawBall(AV.me.cx+6,H*CFG[mode].shooterY-54,16);}
-      if(meBall){meBall.t+=1/(meBall.dur*60);var p=ballPos(meBall);drawBall(p.x,p.y,meBall.R.ballR);
+        drawBall(AV.me.cx+6,H*CFG[mode].shooterY-54,24);}
+      if(meBall){meBall.t+=1/(meBall.dur*60);var p=ballPos(meBall);drawBall(p.x,p.y,24-10*Math.min(1,meBall.t));
         if(meBall.t>=1){resolveShot('me',meBall);if(meBall._lbl)msg={s:meBall._lbl,c:meBall._col,t:now};meShots--;meBall=null;meState=(meShots>0?'aim':'done');meShoot=0;}}
       if(cpuState==='wait'&&cpuShots>0&&now>=cpuNextAt){var made=Math.random()<DIFF[diff][mode];cpuBall=newBall('cpu',made);cpuState='fly';cpuShoot=0.0001;cpuJump=0;beep(made?760:260);}
-      if(cpuBall){cpuBall.t+=1/(cpuBall.dur*60);var q=ballPos(cpuBall);drawBall(q.x,q.y,cpuBall.R.ballR);
+      if(cpuBall){cpuBall.t+=1/(cpuBall.dur*60);var q=ballPos(cpuBall);drawBall(q.x,q.y,24-10*Math.min(1,cpuBall.t));
         if(cpuBall.t>=1){resolveShot('cpu',cpuBall);cpuShots--;cpuBall=null;cpuState=(cpuShots>0?'wait':'done');cpuShoot=0;cpuNextAt=now+700+Math.random()*700;}}
       if(meState==='done'&&cpuState==='done')state='over';
       if(flash){var fa=1-(now-flash.t)/260;if(fa>0){var fc=hx(flash.c);ctx.fillStyle='rgba('+fc[0]+','+fc[1]+','+fc[2]+','+(0.13*fa)+')';ctx.fillRect(0,0,W,H);}else flash=null;}
