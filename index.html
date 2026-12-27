@@ -29179,6 +29179,39 @@ function initTraining_sym() {
 var _ai_loading = false;
 var _ai_queue   = [];
 
+/* ═══ Alignement pose ↔ image affichée (audit drills caméra) ═══════════════
+ * La vidéo est dessinée en mode « cover » (recadrée pour remplir l'écran, en
+ * miroir) mais TOUS les drills convertissaient les keypoints par un simple
+ * étirement (x·W/videoWidth, y·H/videoHeight). Sur téléphone (écran ~19,5:9,
+ * caméra 16:9) le squelette et les zones de touche étaient décalés jusqu'à
+ * ~9 % de la hauteur par rapport au corps visible ; sur tablette 4:3, jusqu'à
+ * ~12 % de la largeur. On corrige ici, une seule fois, à la sortie du détecteur :
+ * les keypoints sont exprimés de façon à ce que la formule d'étirement de chaque
+ * drill retombe EXACTEMENT sur l'image recadrée. Aucun drill n'est modifié.
+ * ═════════════════════════════════════════════════════════════════════ */
+window._senseiCoverMap = function(input, poses){
+  try {
+    if (!poses || !poses.length || !input || !input.videoWidth || !input.videoHeight) return poses;
+    var mods = ['tdr','tdrc','dcrc','drsw','dqa','dqt','dlim','opto','tsym','dcog'], cv = null;
+    var m = window._scam && window._scam.module;
+    if (m && window['_' + m + '_video'] === input) cv = window['_' + m + '_canvas'];
+    for (var i = 0; !cv && i < mods.length; i++){
+      if (window['_' + mods[i] + '_video'] === input && window['_' + mods[i] + '_canvas']) cv = window['_' + mods[i] + '_canvas'];
+    }
+    if (!cv || !cv.width || !cv.height) return poses;
+    var vw = input.videoWidth, vh = input.videoHeight, W = cv.width, H = cv.height;
+    var sc = Math.max(W / vw, H / vh), ox = (vw * sc - W) / 2, oy = (vh * sc - H) / 2;
+    if (Math.abs(ox) < 0.5 && Math.abs(oy) < 0.5) return poses;   // pas de recadrage
+    var fx = vw / W, fy = vh / H;
+    poses.forEach(function(p){
+      if (!p || p._senseiCover) return;
+      p._senseiCover = true;
+      (p.keypoints || []).forEach(function(k){ k.x = (k.x * sc - ox) * fx; k.y = (k.y * sc - oy) * fy; });
+    });
+    return poses;
+  } catch(e){ return poses; }
+};
+
 function _tsym_loadModel(cb, onErr) {
   if (_tsym_modelLoaded && _tsym_detector) { cb && cb(); return; }
   _ai_queue.push({ cb: cb, onErr: onErr });
@@ -29226,7 +29259,7 @@ function _tsym_loadModel(cb, onErr) {
               if (_estPending) return _estPending;
               var p;
               try { p = Promise.resolve(_estOrig(input, cfg)); } catch(e){ return Promise.reject(e); }
-              _estPending = p.then(function(r){ _estPending = null; return r; },
+              _estPending = p.then(function(r){ _estPending = null; return (typeof window._senseiCoverMap === 'function') ? window._senseiCoverMap(input, r) : r; },
                                    function(e){ _estPending = null; throw e; });
               return _estPending;
             };
@@ -29316,6 +29349,9 @@ function _tsym_stopCamera() {
     window._speak.say({fr:'Symétrie ' + _tsymDE + ' session terminée. Bon travail !', en:'Symmetry ' + _tsymDE + ' session ended. Good work!'});
   }
   _tsym_running = false;
+  // ★ audit : le chrono de session continuait après STOP (consignes vocales, « Session terminée »
+  //   et enregistrement dans la progression ~30 s après que le joueur a arrêté)
+  if (_tsym_sessTimer) { clearInterval(_tsym_sessTimer); _tsym_sessTimer = null; }
   if (typeof _td_stopMusic === "function") _td_stopMusic();
   if (_tsym_rafId) { cancelAnimationFrame(_tsym_rafId); _tsym_rafId = null; }
   if (_tsym_stream) { _tsym_stream.getTracks().forEach(function(t){t.stop();}); _tsym_stream = null; }
@@ -32182,6 +32218,10 @@ function _drsw_analyzePose(poses){
       // Grace spawn 500ms après génération du stimulus
       if (nowMs - _drsw_stimulusTs < 500) return;
       // ★ V3 · skip cibles déjà touchées (pattern AR _opto_doHits)
+      // ★ audit : verrou après une touche (bonne OU mauvaise) jusqu'au stimulus suivant.
+      //   Sans lui, une seule mauvaise touche comptait plusieurs erreurs (−5 chacune) et
+      //   relançait plusieurs stimuli d'affilée.
+      if (nowMs < (window._drsw_lockUntil || 0)) return;
       if (t.hit || t.wrongHit) return;
       var dx = wx - t.x, dy = wy - t.y;
       var dist = Math.sqrt(dx*dx + dy*dy);
@@ -32191,6 +32231,7 @@ function _drsw_analyzePose(poses){
       if (dot <= 0) return;                       // ★ Filtre directionnel (AR gold standard)
       // HIT confirmé — bonne ou mauvaise réponse ?
       var isGood = _drsw_isCorrect(t.value);
+      window._drsw_lockUntil = nowMs + 400;
       _drsw_qSinceSwitch++;
       if (isGood){
         // ✓ Bonne réponse — pattern _tdr_flashHit EXACT
@@ -32227,6 +32268,7 @@ function _drsw_analyzePose(poses){
         _drsw_particles.push({ x: t.x, y: t.y - t.r*1.6, floatText:'✗ -5', color:'#e63946', born: nowMs, life: 900 });
         try { if (typeof _td_beep === 'function') _td_beep(220, 0.08, 0.15); } catch(e){}
         if (navigator.vibrate) navigator.vibrate([40,30,40]);
+        t.wrongHit = true; t.hitTime = nowMs;
         _drsw_wrong++; _drsw_combo = 0;
         _drsw_score = Math.max(0, _drsw_score - 5);
         _drsw_streakSinceSwitch = 0;
@@ -32865,6 +32907,10 @@ function _dqa_analyzePose(poses){
     _dqa_targets.forEach(function(t){
       if (nowMs - _dqa_questionTs < 500) return;
       // ★ V3 · skip cibles déjà touchées (pattern AR _opto_doHits)
+      // ★ audit : verrou après une touche (bonne OU mauvaise) jusqu'au stimulus suivant.
+      //   Sans lui, une seule mauvaise touche comptait plusieurs erreurs (−5 chacune) et
+      //   relançait plusieurs stimuli d'affilée.
+      if (nowMs < (window._dqa_lockUntil || 0)) return;
       if (t.hit || t.wrongHit) return;
       var dx = wx - t.x, dy = wy - t.y;
       var dist = Math.sqrt(dx*dx + dy*dy);
@@ -32873,6 +32919,7 @@ function _dqa_analyzePose(poses){
       var dot = (-dx)*vx + (-dy)*vy;
       if (dot <= 0) return;
       var isGood = (t.label === _dqa_curQuestion.correct);
+      window._dqa_lockUntil = nowMs + 400;
       if (isGood){
         // ★ V3 · pattern AR/TDR/TDRC/DQT : bon HIT = cible disparaît immédiatement
         //   (reset t.hit=false dans _dqa_nextQuestion avant prochaine question)
@@ -32900,6 +32947,7 @@ function _dqa_analyzePose(poses){
         _dqa_particles.push({ x: t.x, y: t.y - t.r*1.6, floatText:'✗ -5', color:'#e63946', born: nowMs, life: 900 });
         try { if (typeof _td_beep === 'function') _td_beep(220, 0.08, 0.15); } catch(e){}
         if (navigator.vibrate) navigator.vibrate([40,30,40]);
+        t.wrongHit = true; t.hitTime = nowMs;
         _dqa_wrong++; _dqa_combo = 0;
         _dqa_score = Math.max(0, _dqa_score - 5);
         setTimeout(function(){ if (_dqa_running) _dqa_nextQuestion(); }, 350);
@@ -34226,7 +34274,8 @@ function _dlim_calibEnd(){
     _dlim_calib.standingY = med;
     try { if (typeof _td_beep === 'function') _td_beep(660, 0.08, 0.14); } catch(e){}
     // Pause 1s puis étape 2
-    setTimeout(function(){ _dlim_startCalibration('low'); }, 800);
+    var _sid = window._dlim_sessId;
+    setTimeout(function(){ if (_sid === window._dlim_sessId) _dlim_startCalibration('low'); }, 800);
   } else {
     _dlim_calib.lowY = med;
     _dlim_calib.done = true;
@@ -34799,6 +34848,12 @@ function _dlim_dlBlob(blob, fn){
 function _dlim_endGame(){ _dlim_stop(true); _dlim_renderResults(); }
 function _dlim_stop(fromEnd){
   _dlim_running = false;
+  // ★ audit : STOP pendant la calibration ou le compte à rebours ne les arrêtait pas →
+  //   la séance démarrait quand même en arrière-plan (boucle + IA tournant sans fin,
+  //   et sa fin pouvait fermer la caméra d'un autre drill lancé entre-temps).
+  _dlim_countdownActive = false;
+  if (_dlim_calib) _dlim_calib.phase = null;
+  window._dlim_sessId = (window._dlim_sessId || 0) + 1;
   if (_dlim_rafId){ cancelAnimationFrame(_dlim_rafId); _dlim_rafId = null; }
   window._dlim_portraitMode = false;    // reset flag
   var _finalize = function(){
@@ -42456,6 +42511,9 @@ function _tdr_stop() {
     window._speak.say({fr:'Dribble ' + _tdrDE + ' session terminée. Bien joué !', en:'Dribble ' + _tdrDE + ' session complete. Well done!'});
   }
   _tdr_running = false;
+  // ★ audit : STOP pendant le compte à rebours ne l'arrêtait pas → le drill démarrait
+  //   quand même en fond (musique, chrono, fin de séance enregistrée dans la progression)
+  _tdr_countdownActive = false;
   if (typeof _td_stopMusic === "function") _td_stopMusic();
   // Mode Sensei : couper la vidéo + restaurer l'affichage normal
   if (typeof _tdr_senseiDeactivate === 'function') _tdr_senseiDeactivate();
@@ -42463,11 +42521,13 @@ function _tdr_stop() {
   clearInterval(_tdr_timer);
   clearInterval(_tdr_metroSync);
   clearTimeout(_tdr_calTimer);
+  if (_tdr_balls_spawnTimer) { clearInterval(_tdr_balls_spawnTimer); _tdr_balls_spawnTimer = null; }
+  // ★ audit : stop REC AVANT de couper la caméra (comme DCOG) → derniers chunks conservés
+  if(typeof _tdr_recActive!=='undefined'&&_tdr_recActive)_tdr_stopRec();
   if (_tdr_rafId) { cancelAnimationFrame(_tdr_rafId); _tdr_rafId = null; }
   if (_tdr_stream) { _tdr_stream.getTracks().forEach(function(t){t.stop();}); _tdr_stream = null; }
   if (_tdr_video) _tdr_video.srcObject = null;
   // overlay géré par senseiCamStop()
-  if(typeof _tdr_recActive!=='undefined'&&_tdr_recActive)_tdr_stopRec();
   var bRec2=document.getElementById('tdr_btnRec');
   if(bRec2)bRec2.style.display='none';
   var btnStart = document.getElementById('tdr_btnStart');
@@ -44814,6 +44874,10 @@ function _dcog_stop() {
   if (typeof _td_stopMusic === "function") _td_stopMusic();
   _dcog_particles = []; // nettoyer particules résiduelles
   clearInterval(_dcog_mathTimer); _dcog_mathTimer = null;
+  // ★ audit : ces 2 chronos survivaient au STOP → à leur échéance ils rappelaient
+  //   _dcog_stop() + résultats + progression (séance enregistrée en double)
+  if (_dcog_sessTimer) { clearInterval(_dcog_sessTimer); _dcog_sessTimer = null; }
+  if (_dcog_qTimer) { clearInterval(_dcog_qTimer); _dcog_qTimer = null; }
   var disp = document.getElementById('dcog_timerDisplay');
   if(disp) disp.style.display = 'none';
   // CRITIQUE : stop REC AVANT de couper la caméra (sinon derniers chunks perdus = replay cassé)
@@ -44854,6 +44918,14 @@ function _dcog_stop() {
    Couvre math / tboard / sprint / height / twoball / viscoord. */
 function _dcog_recordToProgression() {
   if (typeof _sb_recordSession !== 'function') return;
+  // ★ audit : chaque fin naturelle appelait _dcog_stop() (qui enregistre) PUIS
+  //   _dcog_recordToProgression() → 2 séances enregistrées. Une seule par lancement.
+  if (window._dcog_progDone) return;
+  window._dcog_progDone = true;
+  var _act = (_dcog_correct||0)+(_dcog_wrong||0)+(_dcog_sprintCount||0)+(_dcog_heightFrames||0)+(_dcog_tbFrames||0)
+           +(typeof _dcog_tbd_count==='number'?_dcog_tbd_count:0)+(typeof _dcog_rcs_catches==='number'?_dcog_rcs_catches:0)
+           +(typeof _dcog_rcs_misses==='number'?_dcog_rcs_misses:0)+(typeof _dcog_vc_elapsed==='number'?_dcog_vc_elapsed:0);
+  if (!_act) return;   // séance arrêtée sans aucune action → rien à enregistrer
   var dcogPct = 0;
   if (_dcog_drill === 'rcs') {
     // Score = % de catches réussis sur 6 drops
@@ -44986,6 +45058,7 @@ function _dcog_launchDrill() {
   _dcog_chaosTargets = []; _dcog_chaosHits = 0; _dcog_chaosTotal = 0; _dcog_chaosRTSum = 0; _dcog_chaosAvgRT = 0;
   _dcog_chaosCurrentStim = null; _dcog_chaosCurrentMode = 'sync';
   _dcog_burnoutLastTick = 0;
+  window._dcog_progDone = false;   // nouvelle séance → progression enregistrable
   _dcog_running = true;
   if (typeof _td_startMusic === 'function') _td_startMusic();
   // Démarrer le timer pour math ET vcmath (même format : timer global + sous-timer par question)
@@ -45637,7 +45710,7 @@ function _dcog_analyzeMathZone(poses) {
     var vxd = prev ? wx - prev.x : 0;
     var vyd = prev ? wy - prev.y : 0;
     _dcog_mathTargets.forEach(function(t) {
-      if (t.hit) return;
+      if (t.hit || _dcog_mathAnswering) return;   // ★ audit : 1 seule réponse par question (2 poignets)
       if (Date.now() - t.born < 500) return; // délai minimum avant détection
       var dx = wx - t.x, dy = wy - t.y;
       var dist = Math.sqrt(dx*dx + dy*dy);
@@ -67027,8 +67100,12 @@ body.si-banner-on { padding-top: 52px; }
       return;
     }
     if (typeof _tsym_detector === 'undefined' || !_tsym_detector) {
-      if (typeof _tsym_loadModel === 'function') { try { _tsym_loadModel(null, null); } catch(e){} }
-      alert(_t('ss_no_movenet', 'MoveNet indisponible. Réessaie dans quelques secondes.'));
+      // ★ audit : on attend le modèle puis on démarre (plus de « réessaie »)
+      if (typeof _tsym_loadModel === 'function' && !window._ss_waitingModel) {
+        window._ss_waitingModel = true;
+        try { _tsym_loadModel(function(){ window._ss_waitingModel = false; window._ss_start(); },
+                              function(){ window._ss_waitingModel = false; alert(_t('ss_no_movenet', 'MoveNet indisponible. Réessaie dans quelques secondes.')); }); } catch(e){ window._ss_waitingModel = false; }
+      }
       return;
     }
 
@@ -68040,8 +68117,12 @@ body.si-banner-on { padding-top: 52px; }
       return;
     }
     if (typeof _tsym_detector === 'undefined' || !_tsym_detector) {
-      if (typeof _tsym_loadModel === 'function') { try { _tsym_loadModel(null, null); } catch(e){} }
-      alert('MoveNet not ready. Try again in a few seconds.');
+      // ★ audit : au lieu d'un message « réessaie », on attend le modèle puis on démarre
+      if (typeof _tsym_loadModel === 'function' && !window._bt_waitingModel) {
+        window._bt_waitingModel = true;
+        try { _tsym_loadModel(function(){ window._bt_waitingModel = false; window._bt_start(); },
+                              function(){ window._bt_waitingModel = false; alert(window._lang==='en' ? 'AI model unavailable — check your connection.' : 'Modèle IA indisponible — vérifie ta connexion.'); }); } catch(e){ window._bt_waitingModel = false; }
+      }
       return;
     }
 
